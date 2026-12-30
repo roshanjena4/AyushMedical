@@ -16,6 +16,10 @@
   --color-sale: var(--color-sale); --color-sale-soft: var(--color-sale-soft); --color-expense: var(--color-expense); --color-expense-soft: var(--color-expense-soft);
   --color-purchase: var(--color-purchase); --color-purchase-soft: var(--color-purchase-soft); --color-payment: var(--color-payment); --color-payment-soft: var(--color-payment-soft);
   --color-agency: var(--color-agency); --color-agency-soft: var(--color-agency-soft); --color-cash: var(--chart-cash); --color-upi: var(--chart-upi);
+  --color-patient: var(--color-patient); --color-patient-soft: var(--color-patient-soft);
+  --color-paid: var(--color-paid); --color-paid-soft: var(--color-paid-soft); --color-paid-bar: var(--color-paid-bar);
+  --color-part: var(--color-part); --color-part-soft: var(--color-part-soft); --color-part-bar: var(--color-part-bar);
+  --color-due: var(--color-due); --color-due-soft: var(--color-due-soft); --color-due-bar: var(--color-due-bar);
   --font-display: var(--font-display); --font-body: var(--font-body);
   --radius-card: var(--radius-card); --radius-input: var(--radius-input);
   --shadow-card: var(--shadow-card); --shadow-lift: var(--shadow-lift);
@@ -59,7 +63,8 @@
 
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter); }
   .chip { min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-rule); background: var(--color-surface); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-micro); }
-  .chip:hover:not(:disabled) { background: var(--color-paper-3); }
+  /* Phones keep :hover on after a tap, so hover must never apply to the chosen chip. */
+  @media (hover: hover) { .chip:not([aria-pressed='true'], :disabled):hover { background: var(--color-paper-3); } }
   .chip[aria-pressed='true'] { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-forest-ink); }
   .chip:disabled { opacity: 0.5; cursor: not-allowed; }
 

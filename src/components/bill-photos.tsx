@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { useAction, useBackend, useList } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
+import { billName, capital } from '@/lib/format'
 import type { BillImage, Purchase } from '@/lib/types'
 import { useConfirm, useToast } from './feedback'
 import { Button, Dialog, ErrorBox } from './ui'
@@ -22,14 +23,14 @@ export function BillPhotos({ purchase, onClose }: { purchase: Purchase; onClose:
     if (failed) toast(failed)
   }
   return (
-    <Dialog open onClose={onClose} title={`Bill ${purchase.bill_no}`} description={purchase.agency_name}>
+    <Dialog open onClose={onClose} title={capital(billName(purchase))} description={purchase.agency_name}>
       {error ? <ErrorBox onRetry={() => { void images.refetch(); void urls.refetch() }}>{friendlyError(error)}</ErrorBox>
         : images.isPending || (paths.length > 0 && urls.isPending) ? <div role="status" aria-label="Loading photos" className="skeleton h-64" />
         : (
           <div className="space-y-6">
             {images.data!.map((img, i) => (
               <div key={img.id}>
-                <a href={urls.data?.[i]} target="_blank" rel="noreferrer"><img src={urls.data?.[i]} alt={`Photo ${i + 1} of bill ${purchase.bill_no}`} width={600} height={800} className="w-full rounded-input" /></a>
+                <a href={urls.data?.[i]} target="_blank" rel="noreferrer"><img src={urls.data?.[i]} alt={`Photo ${i + 1} of ${billName(purchase)}`} width={600} height={800} className="w-full rounded-input" /></a>
                 <Button className="mt-2" disabled={busy} onClick={() => void remove(img)}><Trash2 size={18} aria-hidden />Delete photo</Button>
               </div>
             ))}

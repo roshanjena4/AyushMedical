@@ -61,6 +61,12 @@ async function seed(db: PGlite) {
   await bill(third, 'B-72', 12, 5150, 0, 45)
   await bill(dabur, 'DB-1025', 1, 12500, 5000, 30)
   await db.query("insert into agency_payments (agency_id, payment_date, amount, payment_mode, reference_no) values ($1,$2,7000,'bank','NEFT-SAMPLE')", [second, addDays(today, -4)])
+  const meds = [{ name: 'Triphala churna', dosage: '1 teaspoon', times: ['night'], food: 'after' }, { name: 'Ashwagandha tablet', dosage: '1 tablet', times: ['morning', 'night'], food: 'after' }]
+  const add = async (name: string, age: number, conditions: string, ago: number, medicines: unknown[]) =>
+    (await db.query<{ id: string }>('select add_patient($1,$2,null,$3,$4,$5,null) id', [name, age, conditions, addDays(today, -ago), medicines])).rows[0].id
+  const first = await add('Sample Patient A', 52, 'High blood pressure, acidity', 24, meds.slice(0, 1))
+  await db.query('insert into patient_visits (patient_id, visit_date, medicines, note) values ($1,$2,$3,$4)', [first, addDays(today, -3), meds, 'Come back after 15 days'])
+  await add('Sample Patient B', 34, 'Cough', 8, [{ name: 'Sitopaladi churna', dosage: 'Half teaspoon with honey', times: ['morning', 'evening'], food: '' }])
 }
 
 export function createDemoBackend(): Backend {
@@ -110,9 +116,9 @@ export function createDemoBackend(): Backend {
     async rpc<T>(fn: string, args: Row) {
       const names = Object.keys(args)
       const rows = await query<Row>(`select * from public.${ident(fn)}(${names.map((n, i) => `${ident(n)} => $${i + 1}`)})`, Object.values(args))
-      if (fn !== 'save_purchase') return rows as T
+      if (fn.startsWith('get_')) return rows as T
       changed()
-      return rows[0].save_purchase as T
+      return rows[0][fn] as T
     },
     async uploadImage(path, file) { images.set(path, URL.createObjectURL(file)) },
     imageUrls: async (paths) => paths.map((p) => images.get(p) ?? ''),

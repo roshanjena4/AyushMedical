@@ -13,7 +13,9 @@ The SQL is in `supabase/migrations/`; run the files in name order.
 | `expense_categories` | Rent, Electricity and so on | 5 starting categories; hide a used one with `is_active` |
 | `expenses` | Date, category, amount, mode, remark | Amount above zero |
 | `agencies` | Distributor details and opening balance | Unique name; cannot be deleted once it has bills or payments |
-| `purchases` | Bills | Bill number unique within an agency |
+| `purchases` | Bills | Bill number optional; when given, unique within an agency |
+| `patients` | Patient register | Name required; age 0 to 120 |
+| `patient_visits` | One row per visit or medicine purchase, with its medicines, dosage and timing | Deleted with the patient |
 | `agency_payments` | All money paid to agencies | Payments linked to a bill cannot exceed that bill |
 | `bill_images` | Link to each bill photo | A bill can have several photos |
 

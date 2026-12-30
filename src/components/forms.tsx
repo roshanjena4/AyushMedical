@@ -1,22 +1,24 @@
-import { ImagePlus, Trash2 } from 'lucide-react'
+import { CircleCheck, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { useAction, useBackend, useList } from '@/lib/data'
-import { addDays, date, fromPaise, MODES, money, todayIST, toPaise } from '@/lib/format'
+import { addDays, billName, capital, date, FOOD, fromPaise, MODES, money, TIMES, todayIST, toPaise } from '@/lib/format'
 import { compressImage } from '@/lib/image'
-import type { Agency, AgencyBalance, BillImage, Category, Expense, PaymentMode, Payment, Purchase, Sale } from '@/lib/types'
+import type { Agency, AgencyBalance, BillImage, Category, Expense, Medicine, Patient, PaymentMode, Payment, Purchase, Sale, Visit } from '@/lib/types'
 import { useToast } from './feedback'
-import { Button, Dialog, ErrorBox, Field, IconButton } from './ui'
+import { Button, cx, Dialog, DUE, ErrorBox, Field, IconButton, StatusTag } from './ui'
 
 export type FormRequest =
-  | { kind: 'sale'; record?: Sale }
+  | { kind: 'sale'; record?: Sale; date?: string }
   | { kind: 'expense'; record?: Expense }
   | { kind: 'purchase'; record?: Purchase; agencyId?: string }
   | { kind: 'payment'; record?: Payment; agencyId?: string; purchaseId?: string }
   | { kind: 'agency'; record?: Agency }
+  | { kind: 'patient'; record?: Patient }
+  | { kind: 'visit'; record?: Visit; patientId: string }
 
 const FormContext = createContext<(r: FormRequest) => void>(() => {})
 export const useForm = () => useContext(FormContext)
-const NAMES = { sale: 'daily sale', expense: 'expense', purchase: 'purchase bill', payment: 'agency payment', agency: 'agency' }
+const NAMES = { sale: 'daily sale', expense: 'expense', purchase: 'purchase bill', payment: 'agency payment', agency: 'agency', patient: 'patient', visit: 'visit' }
 
 export function FormProvider({ children }: { children: ReactNode }) {
   const [req, setReq] = useState<FormRequest | null>(null)
@@ -24,12 +26,14 @@ export function FormProvider({ children }: { children: ReactNode }) {
   return (
     <FormContext value={setReq}>
       {children}
-      <Dialog open={!!req} onClose={close} tone={req?.kind} title={req ? `${req.record ? 'Edit' : 'Add'} ${NAMES[req.kind]}` : ''}>
-        {req?.kind === 'sale' && <SaleForm key={req.record?.id} record={req.record} done={close} edit={(record) => setReq({ kind: 'sale', record })} />}
+      <Dialog open={!!req} onClose={close} tone={req?.kind === 'visit' ? 'patient' : req?.kind} title={req ? `${req.record ? 'Edit' : 'Add'} ${NAMES[req.kind]}` : ''}>
+        {req?.kind === 'sale' && <SaleForm key={req.record?.id} record={req.record} day={req.date} done={close} edit={(record) => setReq({ kind: 'sale', record })} />}
         {req?.kind === 'expense' && <ExpenseForm record={req.record} done={close} />}
         {req?.kind === 'purchase' && <PurchaseForm record={req.record} agencyId={req.agencyId} done={close} />}
         {req?.kind === 'payment' && <PaymentForm record={req.record} agencyId={req.agencyId} purchaseId={req.purchaseId} done={close} />}
         {req?.kind === 'agency' && <AgencyForm record={req.record} done={close} />}
+        {req?.kind === 'patient' && <PatientForm record={req.record} done={close} />}
+        {req?.kind === 'visit' && <VisitForm record={req.record} patientId={req.patientId} done={close} />}
       </Dialog>
     </FormContext>
   )
@@ -38,7 +42,7 @@ export function FormProvider({ children }: { children: ReactNode }) {
 /* ------------------------------------------------------------- shared parts */
 type Errors = Record<string, string | undefined>
 const blank = (s: string) => s.trim() || null
-const text = (n: number | null | undefined) => (n == null ? '' : String(n))
+const text = (n: number | null | undefined) => (n == null ? '' : Number.isInteger(n) ? String(n) : n.toFixed(2))
 
 function useSubmit(done: () => void) {
   const form = useRef<HTMLFormElement>(null)
@@ -101,7 +105,7 @@ const NoteField = ({ value, onChange }: { value: string; onChange: (v: string) =
 )
 function ModeField({ value, onChange, error }: { value: string; onChange: (v: PaymentMode) => void; error?: string }) {
   return (
-    <fieldset className="m-0 min-w-0 border-0 p-0">
+    <fieldset className="min-w-0 border-0 p-0">
       <legend className="mb-1 p-0 text-sm font-medium text-ink-2">Payment mode</legend>
       <div className="grid grid-cols-4 gap-2">
         {MODES.map(([v, name]) => (
@@ -122,10 +126,10 @@ const amountError = (v: string, { zero = false } = {}) => {
 const dateError = (d: string) => (!d ? 'Choose a date.' : d > todayIST() ? 'This date is in the future.' : undefined)
 
 /* -------------------------------------------------------------------- sales */
-function SaleForm({ record, done, edit }: { record?: Sale; done: () => void; edit: (s: Sale) => void }) {
+function SaleForm({ record, day, done, edit }: { record?: Sale; day?: string; done: () => void; edit: (s: Sale) => void }) {
   const backend = useBackend()
   const s = useSubmit(done)
-  const [f, setF] = useState({ d: record?.sale_date ?? todayIST(), total: text(record?.total_amount), cash: text(record?.cash_amount), upi: text(record?.upi_amount), note: record?.note ?? '' })
+  const [f, setF] = useState({ d: record?.sale_date ?? day ?? todayIST(), total: text(record?.total_amount), cash: text(record?.cash_amount), upi: text(record?.upi_amount), note: record?.note ?? '' })
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
   const existing = useList<Sale>('daily_sales', { filters: [{ col: 'sale_date', op: 'eq', value: f.d }] }, !!f.d)
   const clash = existing.data?.find((x) => x.sale_date === f.d && x.id !== record?.id)
@@ -244,7 +248,7 @@ function PurchaseForm({ record, agencyId, done }: { record?: Purchase; agencyId?
       setF((x) => ({ ...x, agency, newAgency: '' })) // a retry must not create it twice
     }
     const id = await backend.rpc<string>('save_purchase', {
-      p_agency_id: agency, p_bill_no: f.no, p_bill_date: f.d, p_total_amount: fromPaise(total!), p_amount_paid: fromPaise(paid!),
+      p_agency_id: agency, p_bill_no: blank(f.no), p_bill_date: f.d, p_total_amount: fromPaise(total!), p_amount_paid: fromPaise(paid!),
       p_payment_mode: paid ? f.mode : null, p_due_date: due || null, p_note: blank(f.note), p_id: record?.id ?? null,
     })
     let failed = 0
@@ -263,7 +267,7 @@ function PurchaseForm({ record, agencyId, done }: { record?: Purchase; agencyId?
     <FormShell {...s} busy={s.busy || reading} done={done} onSubmit={s.submit(
       () => ({
         agency: !f.agency ? 'Choose an agency.' : undefined, newAgency: f.agency === 'new' && !f.newAgency.trim() ? 'Enter the agency name.' : undefined,
-        no: f.no.trim() ? undefined : 'Enter the bill number.', d: dateError(f.d), total: amountError(f.total),
+        d: dateError(f.d), total: amountError(f.total),
         paid: paid === null ? 'Enter an amount, or leave this empty.' : total !== null && paid > total ? 'Amount paid cannot be more than the bill.' : undefined,
         mode: paid && !f.mode ? 'Choose how it was paid.' : undefined,
         due: due && due < f.d ? 'The due date cannot be before the bill date.' : undefined,
@@ -277,7 +281,7 @@ function PurchaseForm({ record, agencyId, done }: { record?: Purchase; agencyId?
       )}</Field>
       {f.agency === 'new' && <TextField name="new-agency" label="New agency name" value={f.newAgency} onChange={set('newAgency')} error={s.errors.newAgency} />}
       <div className="grid grid-cols-2 gap-3">
-        <TextField name="bill-no" label="Bill number" value={f.no} onChange={set('no')} error={s.errors.no} />
+        <TextField name="bill-no" label="Bill number" optional value={f.no} onChange={set('no')} />
         <DateField name="bill-date" label="Bill date" value={f.d} onChange={set('d')} error={s.errors.d} />
         <MoneyField name="total" label="Bill amount" value={f.total} onChange={set('total')} error={s.errors.total} />
         <MoneyField name="paid" label="Paid with bill" optional value={f.paid} onChange={set('paid')} error={s.errors.paid} />
@@ -327,19 +331,25 @@ function PaymentForm({ record, agencyId, purchaseId, done }: { record?: Payment;
   const owed = agency ? Math.round(agency.outstanding * 100) + own(agency.agency_id === record?.agency_id) : null
   const bill = open.find((b) => b.id === f.bill)
   const billLeft = bill ? Math.round(bill.outstanding_amount * 100) + own(bill.id === record?.purchase_id) : null
-  const amount = toPaise(f.amount)
+  // Full payment follows the outstanding, also when the bill or agency is changed afterwards.
+  const [full, setFull] = useState(false)
+  const target = billLeft ?? (owed === null || (f.bill && !bill) ? null : Math.max(owed, 0))
+  const typed = full && target !== null ? text(fromPaise(target)) : f.amount
+  const amount = toPaise(typed)
+  const after = target !== null && amount ? Math.max(0, target - amount) : null
+  const setAmount = (v: string) => { setFull(false); set('amount')(v) }
 
   return (
     <FormShell {...s} done={done} onSubmit={s.submit(
       () => ({
         agency: f.agency ? undefined : 'Choose an agency.', d: dateError(f.d),
-        amount: amountError(f.amount) ?? (billLeft !== null && amount! > billLeft ? `Only ${money(fromPaise(billLeft))} is due on this bill.` : undefined),
+        amount: amountError(typed) ?? (billLeft !== null && amount! > billLeft ? `Only ${money(fromPaise(billLeft))} is due on this bill.` : undefined),
       }),
       () => {
         const row = { agency_id: f.agency, purchase_id: f.bill || null, payment_date: f.d, amount: fromPaise(amount!), payment_mode: f.mode, reference_no: blank(f.ref), note: blank(f.note) }
         return record ? backend.update('agency_payments', record.id, row) : backend.insert('agency_payments', row)
-      }, 'Payment saved')}>
-      <Field label="Agency" error={s.errors.agency} hint={owed !== null ? `Outstanding: ${money(fromPaise(owed))}` : undefined}>{(p) => (
+      }, bill && after === 0 ? `Payment saved. ${capital(billName(bill))} is fully paid` : 'Payment saved')}>
+      <Field label="Agency" error={s.errors.agency} hint={owed !== null ? `Total outstanding: ${money(fromPaise(owed))}` : undefined}>{(p) => (
         <select {...p} name="agency" className="field" value={f.agency} onChange={(e) => setF((x) => ({ ...x, agency: e.target.value, bill: '' }))}>
           <option value="">Choose</option>
           {agencies.data?.filter((a) => a.is_active || a.agency_id === f.agency).map((a) => <option key={a.agency_id} value={a.agency_id}>{a.name}</option>)}
@@ -348,13 +358,24 @@ function PaymentForm({ record, agencyId, purchaseId, done }: { record?: Payment;
       <Field label="Use this payment for">{(p) => (
         <select {...p} name="bill" className="field" value={f.bill} disabled={!f.agency} onChange={(e) => set('bill')(e.target.value)}>
           <option value="">Oldest dues first</option>
-          {open.map((b) => <option key={b.id} value={b.id}>Bill {b.bill_no}, {date(b.bill_date)}, due {money(b.outstanding_amount)}</option>)}
+          {open.map((b) => <option key={b.id} value={b.id}>{b.bill_no ? `Bill ${b.bill_no}, ${date(b.bill_date)}` : capital(billName(b))}, due {money(b.outstanding_amount)}</option>)}
         </select>
       )}</Field>
+      {target !== null && (target > 0 ? (
+        <div className="rounded-input border border-rule bg-paper-2 p-4">
+          <div className="text-sm text-ink-2">{bill ? `Outstanding on ${billName(bill)}` : 'Outstanding to this agency'}</div>
+          <div className={cx('font-display text-3xl leading-tight font-bold', DUE[bill?.payment_status === 'partially_paid' ? 'partially_paid' : 'pending'].text)}>{money(fromPaise(target))}</div>
+          <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="How much to pay">
+            <Button variant={full ? 'primary' : 'outline'} aria-pressed={full} className="px-2" onClick={() => setFull(true)}>{full && <CircleCheck size={18} aria-hidden />}Full payment</Button>
+            <Button variant={full ? 'outline' : 'primary'} aria-pressed={!full} className="px-2" onClick={() => { if (full) setAmount(''); requestAnimationFrame(() => s.form.current?.querySelector<HTMLElement>('[name=amount]')?.focus()) }}>{!full && <CircleCheck size={18} aria-hidden />}Part payment</Button>
+          </div>
+        </div>
+      ) : <div><StatusTag status="paid" label={bill ? 'Fully paid' : 'No outstanding'} /></div>)}
       <div className="grid grid-cols-2 gap-3">
-        <MoneyField name="amount" label="Amount" value={f.amount} onChange={set('amount')} error={s.errors.amount} />
+        <MoneyField name="amount" label="Amount" value={typed} onChange={setAmount} error={s.errors.amount} />
         <DateField name="date" label="Payment date" value={f.d} onChange={set('d')} error={s.errors.d} />
       </div>
+      {target !== null && target > 0 && after !== null && amount! <= target && <p className="flex flex-wrap items-center justify-between gap-2" aria-live="polite"><span>Left after this payment <b className="tabular-nums">{money(fromPaise(after))}</b></span><StatusTag status={after ? 'partially_paid' : 'paid'} label={after ? undefined : 'Fully paid'} /></p>}
       {!f.bill && owed !== null && amount !== null && amount > Math.max(owed, 0) && <p className="rounded-input bg-warn-soft px-4 py-3 text-warn">This is {money(fromPaise(amount - Math.max(owed, 0)))} more than the outstanding. The extra will be kept as an advance.</p>}
       <ModeField value={f.mode} onChange={set('mode')} />
       <TextField name="reference" label="Reference number" optional value={f.ref} onChange={set('ref')} />
@@ -403,6 +424,95 @@ function AgencyForm({ record, done }: { record?: Agency; done: () => void }) {
       {record && (
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="active" className="size-5 accent-accent" checked={f.active} onChange={(e) => setF((x) => ({ ...x, active: e.target.checked }))} />Show this agency when adding bills and payments</label>
       )}
+    </FormShell>
+  )
+}
+
+/* ----------------------------------------------------------------- patients */
+const emptyMedicine = (): Medicine => ({ name: '', dosage: '', times: [], food: '' })
+/** Rows left completely empty are ignored. */
+const filled = (list: Medicine[]) => list.filter((m) => m.name.trim() || m.dosage.trim() || m.times.length || m.food).map((m) => ({ ...m, name: m.name.trim(), dosage: m.dosage.trim() }))
+const medicineError = (list: Medicine[]) => (filled(list).some((m) => !m.name) ? 'Enter the medicine name, or remove that medicine.' : undefined)
+
+function MedicinesField({ value, onChange, error }: { value: Medicine[]; onChange: (v: Medicine[]) => void; error?: string }) {
+  const change = (i: number, part: Partial<Medicine>) => onChange(value.map((m, j) => (j === i ? { ...m, ...part } : m)))
+  return (
+    <fieldset className="min-w-0 space-y-3 border-0 p-0">
+      <legend className="mb-1 p-0 text-sm font-medium text-ink-2">Medicines given <span className="font-normal text-muted">(optional)</span></legend>
+      {value.map((m, i) => (
+        <div key={i} role="group" aria-label={`Medicine ${i + 1}`} className="space-y-3 rounded-input border border-rule bg-paper-2 p-3">
+          <div className="flex items-end gap-1">
+            <div className="flex-1"><Field label="Medicine name" error={error && !m.name.trim() && filled([m]).length ? error : undefined}>{(p) => <input {...p} name={`medicine-${i}`} autoComplete="off" className="field" value={m.name} onChange={(e) => change(i, { name: e.target.value })} />}</Field></div>
+            {(value.length > 1 || filled([m]).length > 0) && <IconButton label={`Remove medicine ${i + 1}`} onClick={() => onChange(value.length > 1 ? value.filter((_, j) => j !== i) : [emptyMedicine()])}><Trash2 size={18} /></IconButton>}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Dosage">{(p) => <input {...p} name={`dosage-${i}`} autoComplete="off" placeholder="1 tablet, 5 ml" className="field" value={m.dosage} onChange={(e) => change(i, { dosage: e.target.value })} />}</Field>
+            <Field label="Food">{(p) => <select {...p} name={`food-${i}`} className="field" value={m.food} onChange={(e) => change(i, { food: e.target.value })}>{FOOD.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>}</Field>
+          </div>
+          <div role="group" aria-label="When to take" className="grid grid-cols-2 gap-2 min-[26rem]:grid-cols-4">
+            {TIMES.map(([k, n]) => (
+              <label key={k} className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-rule bg-surface text-sm has-checked:border-forest has-checked:bg-forest has-checked:font-medium has-checked:text-forest-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+                <input type="checkbox" checked={m.times.includes(k)} onChange={(e) => change(i, { times: e.target.checked ? [...m.times, k] : m.times.filter((t) => t !== k) })} className="absolute inset-0 cursor-pointer opacity-0" />{n}
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+      <Button onClick={() => onChange([...value, emptyMedicine()])}><Plus size={18} aria-hidden />Add another medicine</Button>
+    </fieldset>
+  )
+}
+
+/** A new patient is saved with the first visit. Later visits are added from the patient's page. */
+function PatientForm({ record, done }: { record?: Patient; done: () => void }) {
+  const backend = useBackend()
+  const s = useSubmit(done)
+  const [f, setF] = useState({ name: record?.name ?? '', age: text(record?.age), mobile: record?.mobile ?? '', conditions: record?.conditions ?? '', d: todayIST(), note: '' })
+  const [medicines, setMedicines] = useState([emptyMedicine()])
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+  return (
+    <FormShell {...s} done={done} onSubmit={s.submit(
+      () => ({
+        name: f.name.trim() ? undefined : 'Enter the patient name.',
+        age: f.age.trim() && !(/^\d{1,3}$/.test(f.age.trim()) && Number(f.age) <= 120) ? 'Enter an age from 0 to 120.' : undefined,
+        mobile: f.mobile.trim() && !/^\+?[\d\s-]{10,16}$/.test(f.mobile.trim()) ? 'Enter a 10-digit mobile number.' : undefined,
+        ...(record ? {} : { d: dateError(f.d), medicines: medicineError(medicines) }),
+      }),
+      () => {
+        const name = f.name.trim(), age = f.age.trim() ? Number(f.age) : null, mobile = blank(f.mobile), conditions = blank(f.conditions)
+        return record ? backend.update('patients', record.id, { name, age, mobile, conditions })
+          : backend.rpc('add_patient', { p_name: name, p_age: age, p_mobile: mobile, p_conditions: conditions, p_visit_date: f.d, p_medicines: filled(medicines), p_note: blank(f.note) })
+      }, 'Patient saved')}>
+      <TextField name="name" label="Patient name" value={f.name} onChange={set('name')} error={s.errors.name} />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
+        <TextField name="age" label="Age" inputMode="numeric" value={f.age} onChange={set('age')} error={s.errors.age} />
+        <TextField name="mobile" label="Contact number" optional inputMode="tel" value={f.mobile} onChange={set('mobile')} error={s.errors.mobile} />
+      </div>
+      <Field label="Existing diseases or conditions" optional>{(p) => <textarea {...p} name="conditions" rows={2} className="field" value={f.conditions} onChange={(e) => set('conditions')(e.target.value)} />}</Field>
+      {!record && <>
+        <DateField name="date" label="Visit or purchase date" value={f.d} onChange={set('d')} error={s.errors.d} />
+        <MedicinesField value={medicines} onChange={setMedicines} error={s.errors.medicines} />
+        <NoteField value={f.note} onChange={set('note')} />
+      </>}
+    </FormShell>
+  )
+}
+
+function VisitForm({ record, patientId, done }: { record?: Visit; patientId: string; done: () => void }) {
+  const backend = useBackend()
+  const s = useSubmit(done)
+  const [f, setF] = useState({ d: record?.visit_date ?? todayIST(), note: record?.note ?? '' })
+  const [medicines, setMedicines] = useState(record?.medicines.length ? record.medicines : [emptyMedicine()])
+  return (
+    <FormShell {...s} done={done} onSubmit={s.submit(
+      () => ({ d: dateError(f.d), medicines: medicineError(medicines) }),
+      () => {
+        const row = { patient_id: patientId, visit_date: f.d, medicines: filled(medicines), note: blank(f.note) }
+        return record ? backend.update('patient_visits', record.id, row) : backend.insert('patient_visits', row)
+      }, 'Visit saved')}>
+      <DateField name="date" label="Visit or purchase date" value={f.d} onChange={(d) => setF({ ...f, d })} error={s.errors.d} />
+      <MedicinesField value={medicines} onChange={setMedicines} error={s.errors.medicines} />
+      <NoteField value={f.note} onChange={(note) => setF({ ...f, note })} />
     </FormShell>
   )
 }

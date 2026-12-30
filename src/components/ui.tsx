@@ -102,15 +102,21 @@ export function ErrorBox({ children, onRetry }: { children: ReactNode; onRetry?:
   )
 }
 
-const LOOK = { paid: [CircleCheck, 'bg-accent-soft text-accent-deep'], partially_paid: [Clock, 'bg-warn-soft text-warn'], pending: [CircleDashed, 'bg-paper-3 text-ink-2'] } as const
-export function StatusTag({ status, overdue }: { status: PaymentStatus; overdue?: boolean }) {
-  const [Icon, tone] = LOOK[status]
+/** Green, orange and red for payment status. Always shown with words, never colour alone. */
+export const DUE = {
+  paid: { text: 'text-paid', soft: 'bg-paid-soft', bar: 'bg-paid-bar' },
+  partially_paid: { text: 'text-part', soft: 'bg-part-soft', bar: 'bg-part-bar' },
+  pending: { text: 'text-due', soft: 'bg-due-soft', bar: 'bg-due-bar' },
+} as const
+const ICON = { paid: CircleCheck, partially_paid: Clock, pending: CircleDashed } as const
+export function StatusTag({ status, overdue, label }: { status: PaymentStatus; overdue?: boolean; label?: string }) {
+  const Icon = ICON[status], tone = cx(DUE[status].soft, DUE[status].text)
   const tag = 'inline-flex items-center gap-1 rounded-full py-0.5 pr-2.5 pl-1.5 text-sm font-medium whitespace-nowrap'
-  return <span className="inline-flex flex-wrap gap-1"><span className={cx(tag, tone)}><Icon size={15} aria-hidden />{STATUS[status]}</span>{overdue && <span className={cx(tag, 'bg-error-soft text-error')}><CircleAlert size={15} aria-hidden />Overdue</span>}</span>
+  return <span className="inline-flex flex-wrap gap-1"><span className={cx(tag, tone)}><Icon size={15} aria-hidden />{label ?? STATUS[status]}</span>{overdue && <span className={cx(tag, 'bg-due text-accent-ink')}><CircleAlert size={15} aria-hidden />Overdue</span>}</span>
 }
 
 /** One card, divided like the columns of an account book. */
-export function Figures({ items, loading }: { items: [label: string, value: string, tone?: Tone][]; loading?: boolean }) {
+export function Figures({ items, loading }: { items: [label: string, value: ReactNode, tone?: Tone][]; loading?: boolean }) {
   return (
     <dl className="card m-0 grid grid-cols-2 gap-px overflow-hidden bg-rule sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
       {items.map(([label, value, tone]) => (

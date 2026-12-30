@@ -12,6 +12,7 @@ import { AgenciesPage, AgencyPage, LedgerPage } from '@/pages/agencies'
 import { AuthLayout, ForgotPage, LoginPage, ResetPage } from '@/pages/auth'
 import Dashboard from '@/pages/dashboard'
 import { ExpensesPage, PaymentsPage, PurchasesPage, SalesPage } from '@/pages/lists'
+import { PatientPage, PatientsPage } from '@/pages/patients'
 import ReportsPage from '@/pages/reports'
 import SettingsPage from '@/pages/settings'
 
@@ -81,6 +82,8 @@ export function App() {
           <Route path="agencies" element={<AgenciesPage />} />
           <Route path="agencies/:id" element={<AgencyPage />} />
           <Route path="payments" element={<PaymentsPage />} />
+          <Route path="patients" element={<PatientsPage />} />
+          <Route path="patients/:id" element={<PatientPage />} />
           <Route path="ledger" element={<LedgerPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="settings" element={<SettingsPage email={session.email} onSignOut={signOut} />} />

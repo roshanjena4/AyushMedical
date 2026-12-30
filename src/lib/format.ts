@@ -1,3 +1,5 @@
+import type { Medicine } from './types'
+
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
 const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -24,7 +26,14 @@ export const shortMonth = part({ month: 'short' })
 
 export const MODES = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Bank'], ['other', 'Other']] as const
 export const modeName = (m: string | null) => MODES.find(([v]) => v === m)?.[1] ?? ''
-export const STATUS = { paid: 'Paid', partially_paid: 'Partially paid', pending: 'Pending' } as const
+export const STATUS = { paid: 'Paid', partially_paid: 'Partially paid', pending: 'Unpaid' } as const
+/** Handwritten bills may have no number, so those are named by their date. */
+export const billName = (b: { bill_no: string | null; bill_date: string | null }) => (b.bill_no ? `bill ${b.bill_no}` : `bill dated ${date(b.bill_date)}`)
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+export const TIMES = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']] as const
+export const FOOD = [['', 'Any time'], ['before', 'Before food'], ['after', 'After food'], ['with', 'With food']] as const
+export const timing = (m: Medicine) => [TIMES.filter(([k]) => m.times.includes(k)).map(([, n]) => n).join(', '), m.food && FOOD.find(([k]) => k === m.food)?.[1].toLowerCase()].filter(Boolean).join(', ')
 
 /** Money typed by the user, as whole paise so that sums are exact. Null when not a valid amount. */
 export function toPaise(text: string): number | null {

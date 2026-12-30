@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: 'Ayush Business Manager',
         short_name: 'Ayush',
-        description: 'Daily sales, expenses, purchases and agency outstanding for Ayush Medical.',
+        description: 'Daily sales, expenses, purchases and agency outstanding for Ayush Ayurvedic.',
         lang: 'en-IN',
         start_url: '/',
         display: 'standalone',

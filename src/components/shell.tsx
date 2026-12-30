@@ -1,4 +1,4 @@
-import { BookOpenText, ChartNoAxesColumn, HandCoins, House, IndianRupee, LogOut, Menu, Plus, Settings, ShoppingBag, Store, Wallet, WifiOff } from 'lucide-react'
+import { BookOpenText, ChartNoAxesColumn, HandCoins, House, IndianRupee, LogOut, Menu, Plus, Settings, ShoppingBag, Store, UserRound, Wallet, WifiOff } from 'lucide-react'
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useBackend, useList } from '@/lib/data'
@@ -9,11 +9,11 @@ import { cx, Dialog } from './ui'
 
 const NAV = [
   ['/', 'Dashboard', House], ['/sales', 'Daily sales', IndianRupee], ['/expenses', 'Expenses', Wallet], ['/purchases', 'Purchases', ShoppingBag], ['/payments', 'Payments', HandCoins],
-  ['/agencies', 'Agencies', Store], ['/ledger', 'Outstanding', BookOpenText], ['/reports', 'Reports', ChartNoAxesColumn], ['/settings', 'Settings', Settings],
+  ['/patients', 'Patients', UserRound], ['/agencies', 'Agencies', Store], ['/ledger', 'Outstanding', BookOpenText], ['/reports', 'Reports', ChartNoAxesColumn], ['/settings', 'Settings', Settings],
 ] as const
 /** Headings that divide the book: everyday entries, then accounts. */
 const SECTIONS: Record<string, string> = { '/sales': 'Daily entries', '/agencies': 'Accounts' }
-export const QUICK_ADD: [Tone, string, string][] = [['sale', 'Add sale', 'Today’s total'], ['expense', 'Add expense', 'Rent, electricity'], ['purchase', 'Add purchase', 'Bill from agency'], ['payment', 'Add payment', 'Paid to agency']]
+export const QUICK_ADD: [Exclude<Tone, 'agency'>, string, string][] = [['sale', 'Add sale', 'Today’s total'], ['expense', 'Add expense', 'Rent, electricity'], ['purchase', 'Add purchase', 'Bill from agency'], ['payment', 'Add payment', 'Paid to agency'], ['patient', 'Add patient', 'Details and medicines']]
 
 const useOnline = () => useSyncExternalStore((cb) => {
   addEventListener('online', cb); addEventListener('offline', cb)
@@ -28,14 +28,14 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
   const online = useOnline()
   const { pathname } = useLocation()
   const [sheet, setSheet] = useState<'add' | 'more' | null>(null)
-  const shop = useList<ShopSettings>('shop_settings').data?.[0]?.shop_name ?? 'Ayush'
+  const shop = useList<ShopSettings>('shop_settings').data?.[0]?.shop_name ?? 'Ayush Ayurvedic'
   const page = NAV.find(([to]) => (to === '/' ? pathname === '/' : pathname.startsWith(to)))?.[1]
 
   useEffect(() => { setSheet(null); scrollTo(0, 0) }, [pathname])
   useEffect(() => { document.title = page ? `${page}, ${shop}` : shop }, [page, shop])
 
   const link = ([to, label, Icon]: (typeof NAV)[number]) => (
-    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(row, isActive ? 'bg-accent-soft text-accent-deep' : 'text-ink-2')}><Icon size={20} aria-hidden />{label}</NavLink>
+    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(row, isActive ? 'bg-forest font-semibold text-forest-ink hover:bg-forest' : 'text-ink-2')}><Icon size={20} aria-hidden />{label}</NavLink>
   )
   const bookTab = ([to, label, Icon]: (typeof NAV)[number]) => (
     <Fragment key={to}>
@@ -45,8 +45,10 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
   )
   const signOut = <button type="button" className={cx(row, 'text-ink-2')} onClick={onSignOut}><LogOut size={20} aria-hidden />Log out</button>
   const tab = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium no-underline active:bg-paper-3'
+  const pill = 'flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-[120ms]'
+  const inMore = !['/', '/sales', '/purchases'].some((to) => (to === '/' ? pathname === '/' : pathname.startsWith(to)))
   const tabLink = ([to, label, Icon]: readonly [string, string, typeof Plus]) => (
-    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(tab, isActive ? 'text-accent-deep' : 'text-muted')}><Icon size={22} aria-hidden />{label}</NavLink>
+    <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx(tab, isActive ? 'font-bold text-accent-deep' : 'text-muted')}>{({ isActive }) => <><span className={cx(pill, isActive && 'bg-forest text-forest-ink')}><Icon size={22} aria-hidden /></span>{label}</>}</NavLink>
   )
 
   return (
@@ -72,10 +74,10 @@ export function Shell({ onSignOut }: { onSignOut: () => void }) {
         {tabLink(['/', 'Home', House])}{tabLink(['/sales', 'Sales', IndianRupee])}
         <button type="button" className={cx(tab, 'text-ink')} onClick={() => setSheet('add')}><span className="-mt-7 flex size-13 items-center justify-center rounded-full border-4 border-surface bg-turmeric text-turmeric-ink shadow-card"><Plus size={26} aria-hidden /></span>Add</button>
         {tabLink(['/purchases', 'Purchases', ShoppingBag])}
-        <button type="button" className={cx(tab, 'text-muted')} onClick={() => setSheet('more')}><Menu size={22} aria-hidden />More</button>
+        <button type="button" aria-label={inMore && page ? `More, now on ${page}` : 'More'} className={cx(tab, inMore ? 'font-bold text-accent-deep' : 'text-muted')} onClick={() => setSheet('more')}><span className={cx(pill, inMore && 'bg-forest text-forest-ink')}><Menu size={22} aria-hidden /></span>More</button>
       </nav>
       <Dialog open={sheet === 'add'} onClose={() => setSheet(null)} title="Add">
-        <div className="grid grid-cols-2 gap-3">{QUICK_ADD.map(([kind, label, hint]) => <button key={kind} type="button" className="flex flex-col items-start gap-3 rounded-card border border-rule bg-surface p-4 text-left active:bg-paper-3" onClick={() => { setSheet(null); openForm({ kind }) }}><ToneIcon tone={kind} /><span><span className="block font-semibold">{label}</span><span className="text-sm text-muted">{hint}</span></span></button>)}</div>
+        <div className="grid grid-cols-2 gap-3">{QUICK_ADD.map(([kind, label, hint]) => <button key={kind} type="button" className="flex flex-col items-start gap-3 rounded-card border border-rule bg-surface p-4 text-left last:odd:col-span-2 active:bg-paper-3" onClick={() => { setSheet(null); openForm({ kind }) }}><ToneIcon tone={kind} /><span><span className="block font-semibold">{label}</span><span className="text-sm text-muted">{hint}</span></span></button>)}</div>
       </Dialog>
       <Dialog open={sheet === 'more'} onClose={() => setSheet(null)} title="More">
         <nav aria-label="More" className="space-y-1" onClick={() => setSheet(null)}>{NAV.filter(([to]) => !['/', '/sales', '/purchases'].includes(to)).map(link)}{signOut}</nav>

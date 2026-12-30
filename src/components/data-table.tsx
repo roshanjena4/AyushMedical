@@ -134,7 +134,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
                   const active = sortKey === c.key
                   return (
                     <th key={c.key} scope="col" aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined} className={cx('p-0 font-medium whitespace-nowrap', c.kind === 'money' && 'text-right')}>
-                      <button type="button" className="inline-flex min-h-11 items-center gap-1 px-3 hover:text-ink hover:underline" onClick={() => set('sort', active && sortDir === 'desc' ? `${c.key}.asc` : `${c.key}.desc`)}>
+                      <button type="button" className="inline-flex min-h-11 items-center gap-1 px-2 hover:text-ink hover:underline" onClick={() => set('sort', active && sortDir === 'desc' ? `${c.key}.asc` : `${c.key}.desc`)}>
                         {c.label}{active && (sortDir === 'asc' ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />)}
                       </button>
                     </th>
@@ -146,13 +146,13 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
             <tbody>
               {page.map((r) => (
                 <tr key={rowKey(r)} className="group border-b border-rule last:border-0 hover:bg-paper-2">
-                  {columns.map((c) => <td key={c.key} className={cx('px-3 py-2.5', c.kind === 'money' ? 'text-right whitespace-nowrap tabular-nums' : 'max-w-72 break-words', c.phone === 'title' && 'min-w-32', c.key === 'bill' && 'whitespace-nowrap')}>{show(c, r)}</td>)}
-                  {actions && <td className="no-print sticky right-0 w-px bg-surface py-1 pr-2 pl-2 text-right whitespace-nowrap group-hover:bg-paper-2">{actions(r).map(({ label, icon: Icon, onClick, danger, disabled }) => <IconButton key={label} label={label} disabled={disabled} onClick={onClick} className={danger ? 'hover:text-error' : undefined}><Icon size={18} /></IconButton>)}</td>}
+                  {columns.map((c) => <td key={c.key} className={cx('px-2 py-2.5', c.kind === 'money' ? 'text-right whitespace-nowrap tabular-nums' : 'max-w-72 break-words', c.phone === 'title' && 'min-w-32', c.key === 'bill' && 'whitespace-nowrap')}>{show(c, r)}</td>)}
+                  {actions && <td className="no-print sticky right-0 w-px bg-surface px-1 py-1 text-right whitespace-nowrap group-hover:bg-paper-2">{actions(r).map(({ label, icon: Icon, onClick, danger, disabled }) => <IconButton key={label} label={label} disabled={disabled} onClick={onClick} className={danger ? 'hover:text-error' : undefined}><Icon size={18} /></IconButton>)}</td>}
                 </tr>
               ))}
             </tbody>
             {totals.length > 0 && (
-              <tfoot><tr className="border-t-2 border-rule bg-paper-2 font-bold">{columns.map((c, i) => <td key={c.key} className={cx('px-3 py-3', c.kind === 'money' && 'text-right whitespace-nowrap tabular-nums')}>{c.total ? money(sum(c)) : i === 0 ? 'Total' : ''}</td>)}{actions && <td className="no-print" />}</tr></tfoot>
+              <tfoot><tr className="border-t-2 border-rule bg-paper-2 font-bold">{columns.map((c, i) => <td key={c.key} className={cx('px-2 py-3', c.kind === 'money' && 'text-right whitespace-nowrap tabular-nums')}>{c.total ? money(sum(c)) : i === 0 ? 'Total' : ''}</td>)}{actions && <td className="no-print" />}</tr></tfoot>
             )}
           </table>
         </div>

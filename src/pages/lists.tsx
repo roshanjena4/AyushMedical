@@ -6,10 +6,10 @@ import { RangePicker, useRange } from '@/components/date-range'
 import { useConfirm, useToast } from '@/components/feedback'
 import { useForm } from '@/components/forms'
 import { Meter, Monogram } from '@/components/tone'
-import { Button, PageHead, StatusTag } from '@/components/ui'
+import { Button, cx, DUE, PageHead, StatusTag } from '@/components/ui'
 import { inRange, useAction, useBackend, useList } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
-import { date, modeName, money, STATUS } from '@/lib/format'
+import { billName, capital, date, modeName, money, STATUS } from '@/lib/format'
 import type { BillImage, Expense, Payment, Purchase, Sale } from '@/lib/types'
 
 /** Asks first, then deletes, then reports. */
@@ -45,19 +45,19 @@ export const expenseColumns: Column<Expense>[] = [
 export const purchaseColumns: Column<Purchase>[] = [
   { key: 'date', label: 'Bill date', value: (r) => r.bill_date, cell: (r) => date(r.bill_date), phone: 'hide' },
   { key: 'agency', label: 'Agency', value: (r) => r.agency_name, cell: (r) => withMark(r.agency_name), phone: 'title' },
-  { key: 'bill', label: 'Bill no.', value: (r) => r.bill_no },
+  { key: 'bill', label: 'Bill no.', value: (r) => r.bill_no, cell: (r) => r.bill_no ?? <span className="text-muted">None</span> },
   { key: 'total', label: 'Bill amount', value: (r) => r.total_amount, kind: 'money', phone: 'figure', total: true },
   { key: 'paid', label: 'Paid', value: (r) => r.paid_amount, kind: 'money', phone: 'hide', total: true },
-  { key: 'outstanding', label: 'Outstanding', value: (r) => r.outstanding_amount, kind: 'money', total: true },
+  { key: 'outstanding', label: 'Outstanding', value: (r) => r.outstanding_amount, cell: (r) => <span className={cx('font-semibold', DUE[r.payment_status].text)}>{money(r.outstanding_amount)}</span>, kind: 'money', total: true },
   { key: 'due', label: 'Due', value: (r) => r.due_date, cell: (r) => date(r.due_date) },
-  { key: 'status', label: 'Status', value: (r) => STATUS[r.payment_status] + (r.is_overdue ? ', overdue' : ''), cell: (r) => <span className="inline-block"><StatusTag status={r.payment_status} overdue={r.is_overdue} />{r.payment_status === 'partially_paid' && <Meter className="mt-1.5" parts={[[r.paid_amount / r.total_amount, 'bg-accent']]} />}</span> },
+  { key: 'status', label: 'Status', value: (r) => STATUS[r.payment_status] + (r.is_overdue ? ', overdue' : ''), cell: (r) => <span className="inline-block"><StatusTag status={r.payment_status} overdue={r.is_overdue} />{r.payment_status === 'partially_paid' && <Meter className="mt-1.5" parts={[[r.paid_amount / r.total_amount, DUE.partially_paid.bar]]} />}</span> },
 ]
 export const paymentColumns: Column<Payment>[] = [
   { key: 'date', label: 'Date', value: (r) => r.payment_date, cell: (r) => date(r.payment_date), phone: 'hide' },
   { key: 'agency', label: 'Agency', value: (r) => r.agency_name, cell: (r) => withMark(r.agency_name), phone: 'title' },
   { key: 'amount', label: 'Amount', value: (r) => r.amount, kind: 'money', phone: 'figure', total: true },
   { key: 'mode', label: 'Mode', value: (r) => modeName(r.payment_mode) },
-  { key: 'bill', label: 'Used for', value: (r) => (r.bill_no ? `Bill ${r.bill_no}` : 'Oldest dues') },
+  { key: 'bill', label: 'Used for', value: (r) => (r.purchase_id ? capital(billName(r)) : 'Oldest dues') },
   { key: 'ref', label: 'Reference', value: (r) => r.reference_no },
   { key: 'note', label: 'Note', value: (r) => r.note },
 ]
@@ -98,7 +98,7 @@ export function PurchaseTable({ filters, empty }: { filters: ReturnType<typeof i
   const q = useList<Purchase>('v_purchases', { filters, order: [['bill_date', 'desc'], ['created_at', 'desc'], ['id', 'asc']] })
   const images = useList<BillImage>('bill_images', { order: [['id', 'asc']] })
   const withPhotos = useMemo(() => new Set(images.data?.map((i) => i.purchase_id)), [images.data])
-  const removeBill = (r: Purchase) => del(`bill ${r.bill_no}`, `${r.agency_name}, ${money(r.total_amount)}. The amount paid with this bill and its photos are deleted too. Payments made later are kept as credit with the agency.`, async () => {
+  const removeBill = (r: Purchase) => del(billName(r), `${r.agency_name}, ${money(r.total_amount)}. The amount paid with this bill and its photos are deleted too. Payments made later are kept as credit with the agency.`, async () => {
     // Read the photo paths first: deleting the bill also deletes the rows that hold them.
     const paths = (await backend.list<BillImage>('bill_images', { filters: [{ col: 'purchase_id', op: 'eq', value: r.id }] })).map((i) => i.storage_path)
     await backend.remove('purchases', r.id)
@@ -108,9 +108,9 @@ export function PurchaseTable({ filters, empty }: { filters: ReturnType<typeof i
     <>
       <DataTable caption="Purchase bills" columns={purchaseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty={empty}
         dateOf={(r) => r.bill_date} actions={(r) => [
-          ...(withPhotos.has(r.id) ? [{ label: `Photos of bill ${r.bill_no}`, icon: Camera, onClick: () => setPhotos(r) }] : []),
-          ...(r.outstanding_amount > 0 ? [{ label: `Pay bill ${r.bill_no}`, icon: HandCoins, onClick: () => openForm({ kind: 'payment', agencyId: r.agency_id, purchaseId: r.id }) }] : []),
-          edit(`bill ${r.bill_no}`, () => openForm({ kind: 'purchase', record: r })), remove(`bill ${r.bill_no}`, busy, () => void removeBill(r)),
+          ...(withPhotos.has(r.id) ? [{ label: `Photos of ${billName(r)}`, icon: Camera, onClick: () => setPhotos(r) }] : []),
+          ...(r.outstanding_amount > 0 ? [{ label: `Pay ${billName(r)}`, icon: HandCoins, onClick: () => openForm({ kind: 'payment', agencyId: r.agency_id, purchaseId: r.id }) }] : []),
+          edit(billName(r), () => openForm({ kind: 'purchase', record: r })), remove(billName(r), busy, () => void removeBill(r)),
         ]} />
       {photos && <BillPhotos purchase={photos} onClose={() => setPhotos(null)} />}
     </>
@@ -140,7 +140,7 @@ export function PaymentTable({ filters, empty }: { filters: ReturnType<typeof in
     <DataTable caption="Agency payments" columns={paymentColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty={empty}
       dateOf={(r) => r.payment_date} actions={(r) => r.is_bill_payment
         // Entered on the bill form, so it is changed there too.
-        ? [edit(`bill ${r.bill_no}, where this was entered`, () => void editBill(r))]
+        ? [edit(`${billName(r)}, where this was entered`, () => void editBill(r))]
         : [edit(`payment to ${r.agency_name}`, () => openForm({ kind: 'payment', record: r })), remove(`payment to ${r.agency_name}`, busy, () => void del('this payment', `${money(r.amount)} paid to ${r.agency_name} on ${date(r.payment_date)} will be removed, and the outstanding will go up again.`, () => backend.remove('agency_payments', r.id)))]} />
   )
 }

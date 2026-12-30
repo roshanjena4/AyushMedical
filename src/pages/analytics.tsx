@@ -171,7 +171,7 @@ function LongView() {
     g[0] += paise(x.outstanding_amount); g[1]++
   }
   const unpaid = Object.values(group).reduce((t, [v]) => t + v, 0)
-  const DUE = [['Overdue', group.late, 'bg-error'], ['Due in 7 days', group.week, 'bg-turmeric-deep'], ['Due later', group.later, 'bg-accent'], ['No due date', group.none, 'bg-muted']] as const
+  const DUE = [['Overdue', group.late, 'bg-due-bar'], ['Due in 7 days', group.week, 'bg-part-bar'], ['Due later', group.later, 'bg-turmeric'], ['No due date', group.none, 'bg-muted']] as const
 
   if (error) return <div className="mt-8"><ErrorBox onRetry={() => { void series.refetch(); void bills.refetch() }}>{friendlyError(error)}</ErrorBox></div>
   return (

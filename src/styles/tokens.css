@@ -1,0 +1,44 @@
+/* Ayush design tokens: a modern bahi-khata (the shop's cloth-bound account book).
+ * Forest = the cover, turmeric = the stitching, page = the paper. Each kind of money has one fixed colour. */
+:root {
+  color-scheme: light;
+  --space-xs: 8px; --space-sm: 12px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.5rem; --text-2xl: 1.9rem; --text-3xl: 2.3rem;
+  --text-display: 1.9rem; --text-section: 1.25rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --container: 1280px; --gutter: 32px;
+
+  --color-paper: oklch(96.8% 0.012 130); --color-surface: oklch(99.6% 0.003 130);
+  --color-paper-2: oklch(95% 0.018 145); --color-paper-3: oklch(92% 0.026 148);
+  --color-ink: oklch(23% 0.03 165); --color-ink-2: oklch(35% 0.025 165); --color-muted: oklch(48% 0.022 160);
+  --color-rule: oklch(89% 0.018 145);
+
+  --color-forest: oklch(30% 0.055 164); --color-forest-2: oklch(36% 0.063 162); --color-forest-ink: oklch(96% 0.02 140); --color-forest-muted: oklch(83% 0.04 150);
+  --color-turmeric: oklch(80% 0.155 80); --color-turmeric-deep: oklch(75% 0.155 76); --color-turmeric-ink: oklch(25% 0.05 70);
+
+  --color-accent: oklch(46% 0.105 160); --color-accent-deep: oklch(38% 0.085 162); --color-accent-soft: oklch(92% 0.05 155); --color-accent-ink: oklch(99% 0.006 160);
+  --color-focus: oklch(46% 0.13 160);
+  --color-error: oklch(50% 0.18 27); --color-error-soft: oklch(94.5% 0.03 27);
+  --color-warn: oklch(46% 0.1 65); --color-warn-soft: oklch(94% 0.06 85);
+  --color-scrim: oklch(22% 0.04 165 / 0.55);
+
+  --color-sale: oklch(46% 0.105 160); --color-sale-soft: oklch(92% 0.05 155);
+  --color-expense: oklch(52% 0.14 38); --color-expense-soft: oklch(93.5% 0.035 45);
+  --color-purchase: oklch(46% 0.1 255); --color-purchase-soft: oklch(93.5% 0.028 250);
+  --color-payment: oklch(47% 0.1 70); --color-payment-soft: oklch(93.5% 0.06 88);
+  --color-agency: oklch(45% 0.09 330); --color-agency-soft: oklch(94% 0.025 330);
+
+  /* Cash and UPI, checked for colour-blind separation and contrast on the card surface. */
+  --chart-cash: #1b7f5a; --chart-upi: #c9781a;
+  /* Money in and out; the grey is the earlier period in a comparison. */
+  --chart-in: #1b7f5a; --chart-out: #3b62b0; --chart-before: #8a958f;
+
+  --font-display: "Anek Latin Variable", ui-sans-serif, sans-serif; --font-body: "Instrument Sans Variable", ui-sans-serif, sans-serif;
+  --display-weight: 700; --tracking-display: -0.01em;
+  --radius-card: 18px; --radius-input: 12px; --radius-pill: 999px;
+  --shadow-card: 0 1px 2px oklch(30% 0.05 165 / 0.06), 0 8px 24px -16px oklch(30% 0.05 165 / 0.25);
+  --shadow-lift: 0 2px 4px oklch(30% 0.05 165 / 0.08), 0 24px 48px -16px oklch(25% 0.05 165 / 0.4);
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; } }

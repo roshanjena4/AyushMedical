@@ -1,0 +1,35 @@
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
+const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' })
+
+export const money = (n: number) => {
+  const s = inr.format(n)
+  return Number.isInteger(n) ? s : s.replace(/\.(\d)$/, '.$10')
+}
+export const moneyShort = (n: number) => compact.format(n)
+
+/** Dates are plain YYYY-MM-DD strings everywhere; "today" is always the shop's day in India. */
+export const todayIST = () => istDate.format(new Date())
+const utc = (d: string) => new Date(`${d}T00:00:00Z`)
+const iso = (d: Date) => d.toISOString().slice(0, 10)
+export const addDays = (d: string, n: number) => { const x = utc(d); x.setUTCDate(x.getUTCDate() + n); return iso(x) }
+export const monthStart = (d: string, offset = 0) => { const x = utc(d); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() + offset); return iso(x) }
+export const daysBetween = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000)
+export const date = (d: string | null) => (d ? d.split('-').reverse().join('/') : '')
+const part = (o: Intl.DateTimeFormatOptions) => (d: string) => utc(d).toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' })
+export const longDate = part({ weekday: 'long', day: 'numeric', month: 'long' })
+export const shortDate = part({ day: 'numeric', month: 'short' })
+export const monthName = part({ month: 'long', year: 'numeric' })
+export const shortMonth = part({ month: 'short' })
+
+export const MODES = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Bank'], ['other', 'Other']] as const
+export const modeName = (m: string | null) => MODES.find(([v]) => v === m)?.[1] ?? ''
+export const STATUS = { paid: 'Paid', partially_paid: 'Partially paid', pending: 'Pending' } as const
+
+/** Money typed by the user, as whole paise so that sums are exact. Null when not a valid amount. */
+export function toPaise(text: string): number | null {
+  const t = text.replace(/[,\s₹]/g, '')
+  if (!/^\d{1,10}(\.\d{0,2})?$/.test(t)) return null
+  return Math.round(Number(t) * 100)
+}
+export const fromPaise = (p: number) => p / 100

@@ -1,0 +1,79 @@
+/* Ayush Business Manager. Colours, fonts and radii live in tokens.css; use those names, never raw values. */
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource-variable/anek-latin';
+@import './tokens.css';
+@import 'tailwindcss';
+@import './base.css' layer(base);
+
+@theme inline reference {
+  --color-paper: var(--color-paper); --color-surface: var(--color-surface);
+  --color-paper-2: var(--color-paper-2); --color-paper-3: var(--color-paper-3);
+  --color-ink: var(--color-ink); --color-ink-2: var(--color-ink-2); --color-muted: var(--color-muted); --color-rule: var(--color-rule);
+  --color-forest: var(--color-forest); --color-forest-2: var(--color-forest-2); --color-forest-ink: var(--color-forest-ink); --color-forest-muted: var(--color-forest-muted);
+  --color-turmeric: var(--color-turmeric); --color-turmeric-deep: var(--color-turmeric-deep); --color-turmeric-ink: var(--color-turmeric-ink);
+  --color-accent: var(--color-accent); --color-accent-deep: var(--color-accent-deep); --color-accent-soft: var(--color-accent-soft); --color-accent-ink: var(--color-accent-ink);
+  --color-error: var(--color-error); --color-error-soft: var(--color-error-soft); --color-warn: var(--color-warn); --color-warn-soft: var(--color-warn-soft); --color-scrim: var(--color-scrim);
+  --color-sale: var(--color-sale); --color-sale-soft: var(--color-sale-soft); --color-expense: var(--color-expense); --color-expense-soft: var(--color-expense-soft);
+  --color-purchase: var(--color-purchase); --color-purchase-soft: var(--color-purchase-soft); --color-payment: var(--color-payment); --color-payment-soft: var(--color-payment-soft);
+  --color-agency: var(--color-agency); --color-agency-soft: var(--color-agency-soft); --color-cash: var(--chart-cash); --color-upi: var(--chart-upi);
+  --font-display: var(--font-display); --font-body: var(--font-body);
+  --radius-card: var(--radius-card); --radius-input: var(--radius-input);
+  --shadow-card: var(--shadow-card); --shadow-lift: var(--shadow-lift);
+  --breakpoint-lg: 60rem;
+}
+
+@layer base {
+  button:not(:disabled), [role='button'] { cursor: pointer; }
+  h1, h2, h3 { max-width: none; line-height: 1.15; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; }
+}
+
+@layer components {
+  .field {
+    width: 100%; min-height: 46px; padding: 0 var(--space-sm); color: var(--color-ink); background: var(--color-surface);
+    border: 1px solid color-mix(in oklab, var(--color-muted) 65%, var(--color-rule)); border-radius: var(--radius-input);
+  }
+  .field:hover:not(:disabled) { border-color: var(--color-accent); }
+  .field:focus-visible { outline-offset: -1px; }
+  .field:disabled { opacity: 0.55; cursor: not-allowed; }
+  .field[aria-invalid='true'] { border-color: var(--color-error); }
+  textarea.field { padding-block: var(--space-xs); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+
+  /* The book cover: herbal green cloth with a pressed leaf pattern. */
+  .cover { position: relative; isolation: isolate; background: var(--color-forest); color: var(--color-forest-ink); }
+  .cover::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-forest-ink); opacity: 0.07; mask: url('/leaves.svg') right -30px top -20px / 260px no-repeat; }
+  .cover :focus-visible, .cover:focus-visible { outline-color: var(--color-turmeric); }
+
+  /* Turmeric thread, as on a hand-stitched account book. */
+  .thread-x { height: 2px; background: repeating-linear-gradient(90deg, var(--color-turmeric) 0 12px, transparent 12px 19px); }
+  .spine { background: repeating-linear-gradient(180deg, var(--color-turmeric) 0 14px, transparent 14px 22px) right 9px top / 2px 100% no-repeat, var(--color-forest); }
+
+  /* The open page's tab joins the page itself. */
+  .page-tab { position: relative; border-radius: var(--radius-input) 0 0 var(--radius-input); }
+  .page-tab[aria-current='page'] { background: var(--color-paper); color: var(--color-ink); }
+  .page-tab[aria-current='page']::before, .page-tab[aria-current='page']::after { content: ''; position: absolute; right: 0; width: 14px; height: 14px; pointer-events: none; }
+  .page-tab[aria-current='page']::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--color-paper) 14px); }
+  .page-tab[aria-current='page']::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--color-paper) 14px); }
+
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter); }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-rule); background: var(--color-surface); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-micro); }
+  .chip:hover:not(:disabled) { background: var(--color-paper-3); }
+  .chip[aria-pressed='true'] { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-forest-ink); }
+  .chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .skeleton { background: var(--color-paper-3); border-radius: var(--radius-input); animation: pulse 1.4s var(--ease-in-out) infinite; }
+  .cover .skeleton { background: var(--color-forest-2); }
+  .overlay { animation: fade var(--dur-short) var(--ease-out); }
+  .sheet { animation: rise var(--dur-short) var(--ease-out); }
+}
+@keyframes pulse { 50% { opacity: 0.5; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+@media print {
+  .no-print { display: none !important; }
+  .print-plain { margin: 0 !important; padding: 0 !important; }
+  .card { box-shadow: none; border: 0; }
+}

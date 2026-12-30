@@ -27,7 +27,7 @@ export function PatientsPage() {
   return (
     <>
       <PageHead title="Patients" tone="patient" note="Patient details, medicines and visits"><Button variant="primary" onClick={() => openForm({ kind: 'patient' })}><Plus size={18} aria-hidden />Add patient</Button></PageHead>
-      <DataTable caption="Patients" columns={columns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty="No patients yet. Start the register with Add patient." />
+      <DataTable caption="Patients" columns={columns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No patients yet. Start the register with Add patient." />
     </>
   )
 }
@@ -56,7 +56,7 @@ export function PatientPage() {
           {([['Age', years(p.age)], ['Contact number', p.mobile], ['Existing conditions', p.conditions]] as const).map(([k, v]) => v && <div key={k} className="min-w-0"><dt className="text-sm text-forest-muted">{k}</dt><dd className="m-0 break-words whitespace-pre-line">{v}</dd></div>)}
         </dl>
         <div className="no-print mt-5 flex flex-wrap gap-2">
-          <Button variant="turmeric" onClick={() => openForm({ kind: 'visit', patientId: id })}><Plus size={18} aria-hidden />Add visit</Button>
+          <Button variant="primary" onClick={() => openForm({ kind: 'visit', patientId: id })}><Plus size={18} aria-hidden />Add visit</Button>
           {p.mobile && <a href={`tel:${p.mobile.replace(/[^\d+]/g, '')}`} className={buttonClass()}><Phone size={18} aria-hidden />Call</a>}
           <Button onClick={() => openForm({ kind: 'patient', record: p })}><Pencil size={18} aria-hidden />Edit details</Button>
           <Button disabled={busy} onClick={() => void removePatient()}><Trash2 size={18} aria-hidden />Delete</Button>

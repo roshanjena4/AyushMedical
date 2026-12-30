@@ -30,7 +30,7 @@ export function AgenciesPage() {
   return (
     <>
       <PageHead title="Agencies" tone="agency" note="Distributors the shop buys from"><Button variant="primary" onClick={() => openForm({ kind: 'agency' })}><Plus size={18} aria-hidden />Add agency</Button></PageHead>
-      <DataTable caption="Agencies" columns={balanceColumns((r) => `/agencies/${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add the distributors you buy from with Add agency." />
+      <DataTable caption="Agencies" columns={balanceColumns((r) => `/agencies/${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add the distributors you buy from with Add agency." />
     </>
   )
 }
@@ -60,7 +60,7 @@ export function AgencyPage() {
           {([['Contact', a.contact_person], ['Mobile', a.mobile && <a href={`tel:${a.mobile.replace(/[^\d+]/g, '')}`}>{a.mobile}</a>], ['Address', a.address], ['Payment terms', a.payment_terms_days != null && `${a.payment_terms_days} days`]] as const).map(([k, v]) => v && <div key={k}><dt className="text-sm text-forest-muted">{k}</dt><dd className="m-0">{v}</dd></div>)}
         </dl>
         <div className="no-print mt-5 flex flex-wrap gap-2">
-          <Button variant="turmeric" onClick={() => openForm({ kind: 'payment', agencyId: id })}><Plus size={18} aria-hidden />Add payment</Button>
+          <Button variant="primary" onClick={() => openForm({ kind: 'payment', agencyId: id })}><Plus size={18} aria-hidden />Add payment</Button>
           <Button onClick={() => openForm({ kind: 'purchase', agencyId: id })}><Plus size={18} aria-hidden />Add purchase</Button>
           <Button onClick={() => openForm({ kind: 'agency', record: a })}><Pencil size={18} aria-hidden />Edit</Button>
           {unused && <Button disabled={busy} onClick={() => void del(a.name, 'This agency has no bills or payments, so it can be deleted safely.', () => backend.remove('agencies', id)).then((ok) => { if (ok) void navigate('/agencies') })}>Delete</Button>}
@@ -93,7 +93,7 @@ function Ledger({ agencyId }: { agencyId: string }) {
     <>
       <RangePicker state={state} />
       {first && last && <p className="mb-4 max-w-none">{first.entry_no > 1 && <>Balance before this period <b>{money((Math.round(first.running_balance * 100) - Math.round(first.increase * 100) + Math.round(first.decrease * 100)) / 100)}</b>. </>}Closing balance <b>{money(last.running_balance)}</b>{last.running_balance < 0 && ' (advance with the agency)'}.</p>}
-      <DataTable caption="Ledger" dateOf={(r) => r.entry_date} search={false} columns={ledgerColumns} rows={q.data} rowKey={(r) => r.entry_id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty="No bills or payments in this period." />
+      <DataTable caption="Ledger" dateOf={(r) => r.entry_date} search={false} columns={ledgerColumns} rows={q.data} rowKey={(r) => r.entry_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No bills or payments in this period." />
     </>
   )
 }
@@ -139,7 +139,7 @@ export function LedgerPage() {
         </select>
       </label>
       {q.data && <OutstandingCard rows={a ? [a] : q.data} name={a?.name} />}
-      {id ? <Ledger key={id} agencyId={id} /> : <DataTable caption="Agency outstanding" columns={balanceColumns((r) => `/ledger?agency=${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add one from the Agencies page." />}
+      {id ? <Ledger key={id} agencyId={id} /> : <DataTable caption="Agency outstanding" columns={balanceColumns((r) => `/ledger?agency=${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add one from the Agencies page." />}
     </>
   )
 }

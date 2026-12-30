@@ -43,7 +43,7 @@ export default function Dashboard() {
           <div className="flex-1 p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
               <div><h2 id="overview" className="text-xl">Sales overview</h2><p className="text-forest-muted">{longDate(today)}</p></div>
-              {recent.data && (sale ? <Button onClick={() => openForm({ kind: 'sale', record: sale })}><Pencil size={16} aria-hidden />Edit today’s sale</Button> : <Button variant="turmeric" onClick={() => openForm({ kind: 'sale' })}><Plus size={18} aria-hidden />Enter today’s sale</Button>)}
+              {recent.data && (sale ? <Button onClick={() => openForm({ kind: 'sale', record: sale })}><Pencil size={16} aria-hidden />Edit today’s sale</Button> : <Button variant="primary" onClick={() => openForm({ kind: 'sale' })}><Plus size={18} aria-hidden />Enter today’s sale</Button>)}
             </div>
             <dl className="mt-6 mb-0 grid grid-cols-2 grid-rows-[auto_auto_auto]">
               <div className="row-span-3 grid min-w-0 grid-rows-subgrid pr-4">
@@ -51,17 +51,17 @@ export default function Dashboard() {
                 <dd className={cx('m-0 mt-1', FIGURE)}>{m ? money(m.total_sales) : <span className="skeleton block h-10 w-28" />}</dd>
                 <dd className="m-0 mt-1.5 text-sm text-forest-muted">{latest && latest >= first ? (latest === first ? shortDate(first) : `${shortDate(first)} to ${shortDate(latest)}`) : sales.data && 'No sale entered yet'}</dd>
               </div>
-              <div className="row-span-3 grid min-w-0 grid-rows-subgrid border-l border-forest-muted/40 pl-4 sm:pl-6">
+              <div className="row-span-3 grid min-w-0 grid-rows-subgrid border-l border-stitch pl-4 sm:pl-6">
                 <dt className="self-end text-forest-muted max-sm:text-sm">Yesterday’s sales</dt>
                 <dd className={cx('m-0 mt-1', FIGURE)}>{recent.data ? money(last?.total_amount ?? 0) : <span className="skeleton block h-10 w-28" />}</dd>
-                <dd className="m-0 mt-1.5 text-sm text-forest-muted">{recent.data && !last ? <button type="button" className="-my-2 min-h-11 text-left font-semibold text-turmeric underline" onClick={() => openForm({ kind: 'sale', date: yesterday })}>Not entered. Add it</button> : shortDate(yesterday)}</dd>
+                <dd className="m-0 mt-1.5 text-sm text-forest-muted">{recent.data && !last ? <button type="button" className="-my-2 min-h-11 text-left font-semibold text-accent-deep underline" onClick={() => openForm({ kind: 'sale', date: yesterday })}>Not entered. Add it</button> : shortDate(yesterday)}</dd>
               </div>
             </dl>
             <span aria-hidden className="mt-6 flex h-3 gap-0.5 overflow-hidden rounded-full bg-forest-2">
-              {share(m?.cash_sales) > 0 && <span className="bg-forest-ink" style={{ flexBasis: `${share(m?.cash_sales) * 100}%` }} />}{share(m?.upi_sales) > 0 && <span className="flex-1 bg-turmeric" />}
+              {share(m?.cash_sales) > 0 && <span className="bg-cash" style={{ flexBasis: `${share(m?.cash_sales) * 100}%` }} />}{share(m?.upi_sales) > 0 && <span className="flex-1 bg-upi" />}
             </span>
             <dl className="mt-3 mb-0 flex flex-wrap gap-x-8 gap-y-2">
-              {([['Cash this month', m?.cash_sales, 'bg-forest-ink'], ['UPI this month', m?.upi_sales, 'bg-turmeric']] as const).map(([label, v, key]) => <div key={label}><dt className="flex items-center gap-2 text-sm text-forest-muted"><span className={`size-2.5 rounded-[3px] ${key}`} aria-hidden />{label}</dt><dd className="m-0 font-display text-xl font-bold">{money(v ?? 0)}</dd></div>)}
+              {([['Cash this month', m?.cash_sales, 'bg-cash'], ['UPI this month', m?.upi_sales, 'bg-upi']] as const).map(([label, v, key]) => <div key={label}><dt className="flex items-center gap-2 text-sm text-forest-muted"><span className={`size-2.5 rounded-[3px] ${key}`} aria-hidden />{label}</dt><dd className="m-0 font-display text-xl font-bold">{money(v ?? 0)}</dd></div>)}
             </dl>
           </div>
           <div className="thread-x" />

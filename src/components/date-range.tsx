@@ -57,11 +57,12 @@ export function useRange(fallback: Preset = 'month') {
 
 export function RangePicker({ state, allowAll = true }: { state: ReturnType<typeof useRange>; allowAll?: boolean }) {
   const { range, preset, setPreset, setCustom, invalid } = state
-  const row = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLDivElement>(null), moved = useRef(false)
   // On a phone the chosen period may be past the edge: bring it into view without moving the page.
   useEffect(() => {
     const el = row.current, on = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (el && on) el.scrollLeft = on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2
+    if (el && on) el.scrollTo({ left: on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: moved.current && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' })
+    moved.current = true
   }, [preset])
   return (
     <div className="no-print mb-4">
@@ -70,7 +71,7 @@ export function RangePicker({ state, allowAll = true }: { state: ReturnType<type
         <button type="button" className="chip inline-flex items-center gap-2" aria-pressed={preset === 'custom'} onClick={() => setPreset('custom')}><CalendarDays size={18} aria-hidden />Choose dates</button>
       </div>
       {preset === 'custom' && (
-        <div className="mt-3 grid max-w-md grid-cols-2 gap-2">
+        <div className="appear mt-3 grid max-w-md grid-cols-2 gap-2">
           <label className="text-sm text-ink-2">From date
             <input type="date" name="from" className="field mt-1 block text-base" value={range.from} onChange={(e) => (e.target.value || allowAll) && setCustom({ ...range, from: e.target.value })} />
           </label>

@@ -39,7 +39,7 @@ export default function ReportsPage() {
         <select name="report" className="field mt-1 block text-base" value={id} onChange={(e) => pick(e.target.value)}>{REPORTS.map(([r, n]) => <option key={r} value={r}>{n}</option>)}</select>
       </label>
       <div className="no-print mb-5 hidden grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-2 md:grid" role="group" aria-label="Report">
-        {REPORTS.map(([r, n, t]) => <button key={r} type="button" aria-pressed={r === id} onClick={() => pick(r)} className="flex min-h-14 items-center gap-2.5 rounded-input border border-rule bg-surface p-2 text-left leading-tight font-medium hover:border-accent hover:bg-paper-2 aria-pressed:border-forest aria-pressed:bg-forest aria-pressed:text-forest-ink"><ToneIcon tone={t} small />{n}</button>)}
+        {REPORTS.map(([r, n, t]) => <button key={r} type="button" aria-pressed={r === id} onClick={() => pick(r)} className="flex min-h-14 items-center gap-2.5 rounded-input border border-rule bg-surface p-2 text-left leading-tight font-medium hover:border-accent hover:bg-paper-2 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink"><ToneIcon tone={t} small />{n}</button>)}
       </div>
       {id !== 'outstanding' && <RangePicker state={state} allowAll={false} />}
       {!state.invalid && <Report key={id} id={id} name={name} range={state.range} />}
@@ -57,13 +57,13 @@ function Report({ id, name, range }: { id: Id; name: string; range: { from: stri
   const payments = useList<Payment>('v_agency_payments', { filters: inRange('payment_date', range), order: [['payment_date', 'asc'], ['id', 'asc']] }, id === 'payments')
   const balances = useList<AgencyBalance>('v_agency_balances', { order: [['outstanding', 'desc'], ['name', 'asc']] }, id === 'outstanding')
 
-  const table = <T,>(q: { data?: T[]; isPending: boolean; error: unknown; refetch: () => unknown }, columns: Column<T>[], rowKey: (r: T) => string) => (
+  const table = <T,>(q: { data?: T[]; isPending: boolean; isPlaceholderData: boolean; error: unknown; refetch: () => unknown }, columns: Column<T>[], rowKey: (r: T) => string) => (
     <>
       <div className="no-print mb-4 flex flex-wrap gap-2">
         <Button disabled={!q.data?.length} onClick={() => downloadCsv(`ayush-${id}-${id === 'outstanding' ? todayIST() : `${range.from}-to-${range.to}`}.csv`, [columns.map((c) => c.label), ...q.data!.map((r) => columns.map((c) => c.value(r)))])}><Download size={18} aria-hidden />Excel (CSV)</Button>
         <Button disabled={!q.data?.length} onClick={() => print()}><Printer size={18} aria-hidden />Print or PDF</Button>
       </div>
-      <DataTable caption={name} columns={columns} rows={q.data} rowKey={rowKey} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty="Nothing recorded in this period." />
+      <DataTable caption={name} columns={columns} rows={q.data} rowKey={rowKey} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="Nothing recorded in this period." />
       {id.startsWith('summary') && <p className="mt-4 text-sm text-muted">Net is sales less expenses and agency payments. It is not accounting profit.</p>}
     </>
   )

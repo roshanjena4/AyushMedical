@@ -1,5 +1,5 @@
 import { CircleCheck, ImagePlus, Plus, Trash2 } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { useAction, useBackend, useList } from '@/lib/data'
 import { addDays, billName, capital, date, FOOD, fromPaise, MODES, money, TIMES, todayIST, toPaise } from '@/lib/format'
 import { compressImage } from '@/lib/image'
@@ -23,17 +23,19 @@ const NAMES = { sale: 'daily sale', expense: 'expense', purchase: 'purchase bill
 export function FormProvider({ children }: { children: ReactNode }) {
   const [req, setReq] = useState<FormRequest | null>(null)
   const close = () => setReq(null)
+  const opened = useRef(0) // a new number for each opening, so no form keeps old text
+  const show = useCallback((r: FormRequest) => { opened.current++; setReq(r) }, [])
   return (
-    <FormContext value={setReq}>
+    <FormContext value={show}>
       {children}
       <Dialog open={!!req} onClose={close} tone={req?.kind === 'visit' ? 'patient' : req?.kind} title={req ? `${req.record ? 'Edit' : 'Add'} ${NAMES[req.kind]}` : ''}>
-        {req?.kind === 'sale' && <SaleForm key={req.record?.id} record={req.record} day={req.date} done={close} edit={(record) => setReq({ kind: 'sale', record })} />}
-        {req?.kind === 'expense' && <ExpenseForm record={req.record} done={close} />}
-        {req?.kind === 'purchase' && <PurchaseForm record={req.record} agencyId={req.agencyId} done={close} />}
-        {req?.kind === 'payment' && <PaymentForm record={req.record} agencyId={req.agencyId} purchaseId={req.purchaseId} done={close} />}
-        {req?.kind === 'agency' && <AgencyForm record={req.record} done={close} />}
-        {req?.kind === 'patient' && <PatientForm record={req.record} done={close} />}
-        {req?.kind === 'visit' && <VisitForm record={req.record} patientId={req.patientId} done={close} />}
+        {req?.kind === 'sale' && <SaleForm key={opened.current} record={req.record} day={req.date} done={close} edit={(record) => show({ kind: 'sale', record })} />}
+        {req?.kind === 'expense' && <ExpenseForm key={opened.current} record={req.record} done={close} />}
+        {req?.kind === 'purchase' && <PurchaseForm key={opened.current} record={req.record} agencyId={req.agencyId} done={close} />}
+        {req?.kind === 'payment' && <PaymentForm key={opened.current} record={req.record} agencyId={req.agencyId} purchaseId={req.purchaseId} done={close} />}
+        {req?.kind === 'agency' && <AgencyForm key={opened.current} record={req.record} done={close} />}
+        {req?.kind === 'patient' && <PatientForm key={opened.current} record={req.record} done={close} />}
+        {req?.kind === 'visit' && <VisitForm key={opened.current} record={req.record} patientId={req.patientId} done={close} />}
       </Dialog>
     </FormContext>
   )
@@ -109,7 +111,7 @@ function ModeField({ value, onChange, error }: { value: string; onChange: (v: Pa
       <legend className="mb-1 p-0 text-sm font-medium text-ink-2">Payment mode</legend>
       <div className="grid grid-cols-4 gap-2">
         {MODES.map(([v, name]) => (
-          <label key={v} className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-rule bg-surface hover:bg-paper-2 has-checked:border-accent has-checked:bg-accent-soft has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+          <label key={v} className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-rule bg-surface transition-colors duration-[180ms] hover:bg-paper-2 has-checked:border-accent has-checked:bg-accent-soft has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
             <input type="radio" name="mode" value={v} checked={value === v} aria-invalid={!!error} onChange={() => onChange(v)} className="absolute inset-0 cursor-pointer opacity-0" />{name}
           </label>
         ))}
@@ -279,14 +281,14 @@ function PurchaseForm({ record, agencyId, done }: { record?: Purchase; agencyId?
           <option value="new">Add a new agency</option>
         </select>
       )}</Field>
-      {f.agency === 'new' && <TextField name="new-agency" label="New agency name" value={f.newAgency} onChange={set('newAgency')} error={s.errors.newAgency} />}
+      {f.agency === 'new' && <div className="appear"><TextField name="new-agency" label="New agency name" value={f.newAgency} onChange={set('newAgency')} error={s.errors.newAgency} /></div>}
       <div className="grid grid-cols-2 gap-3">
         <TextField name="bill-no" label="Bill number" optional value={f.no} onChange={set('no')} />
         <DateField name="bill-date" label="Bill date" value={f.d} onChange={set('d')} error={s.errors.d} />
         <MoneyField name="total" label="Bill amount" value={f.total} onChange={set('total')} error={s.errors.total} />
         <MoneyField name="paid" label="Paid with bill" optional value={f.paid} onChange={set('paid')} error={s.errors.paid} />
       </div>
-      {!!paid && <ModeField value={f.mode} onChange={set('mode')} error={s.errors.mode} />}
+      {!!paid && <div className="appear"><ModeField value={f.mode} onChange={set('mode')} error={s.errors.mode} /></div>}
       {total !== null && paid !== null && (
         <p className="flex justify-between gap-3 rounded-input bg-paper-2 px-4 py-3" aria-live="polite">
           <span>Outstanding on this bill{otherPaid > 0 && <span className="text-muted"> after {money(fromPaise(otherPaid))} paid later</span>}</span>
@@ -362,7 +364,7 @@ function PaymentForm({ record, agencyId, purchaseId, done }: { record?: Payment;
         </select>
       )}</Field>
       {target !== null && (target > 0 ? (
-        <div className="rounded-input border border-rule bg-paper-2 p-4">
+        <div className="appear rounded-input border border-rule bg-paper-2 p-4">
           <div className="text-sm text-ink-2">{bill ? `Outstanding on ${billName(bill)}` : 'Outstanding to this agency'}</div>
           <div className={cx('font-display text-3xl leading-tight font-bold', DUE[bill?.payment_status === 'partially_paid' ? 'partially_paid' : 'pending'].text)}>{money(fromPaise(target))}</div>
           <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="How much to pay">
@@ -451,7 +453,7 @@ function MedicinesField({ value, onChange, error }: { value: Medicine[]; onChang
           </div>
           <div role="group" aria-label="When to take" className="grid grid-cols-2 gap-2 min-[26rem]:grid-cols-4">
             {TIMES.map(([k, n]) => (
-              <label key={k} className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-rule bg-surface text-sm has-checked:border-forest has-checked:bg-forest has-checked:font-medium has-checked:text-forest-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+              <label key={k} className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-rule bg-surface transition-colors duration-[180ms] text-sm has-checked:border-accent has-checked:bg-accent has-checked:font-medium has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
                 <input type="checkbox" checked={m.times.includes(k)} onChange={(e) => change(i, { times: e.target.checked ? [...m.times, k] : m.times.filter((t) => t !== k) })} className="absolute inset-0 cursor-pointer opacity-0" />{n}
               </label>
             ))}

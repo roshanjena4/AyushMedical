@@ -20,15 +20,16 @@ const snoozed = () => Date.now() - Number(localStorage.getItem(SNOOZE_KEY) ?? 0)
 export function InstallPrompt() {
   const ready = useInstallEvent()
   const [hidden, setHidden] = useState(snoozed)
+  const [leaving, setLeaving] = useState(false)
   if (!ready || hidden) return null
-  const later = () => { localStorage.setItem(SNOOZE_KEY, String(Date.now())); setHidden(true) }
+  const later = () => { localStorage.setItem(SNOOZE_KEY, String(Date.now())); setLeaving(true); setTimeout(() => setHidden(true), 170) }
   const install = async () => {
     const { outcome } = await ready.prompt()
     if (outcome === 'dismissed') later()
     update(null) // the browser allows each event to be used once
   }
   return (
-    <section aria-labelledby="install-title" className="sheet no-print install-pop fixed inset-x-3 z-[250] mx-auto max-w-md rounded-card border border-rule bg-surface p-4 shadow-lift lg:hidden">
+    <section aria-labelledby="install-title" data-state={leaving ? 'closed' : 'open'} className="sheet no-print install-pop fixed inset-x-3 z-[250] mx-auto max-w-md rounded-card border border-rule bg-surface p-4 shadow-lift lg:hidden">
       <div className="flex items-center gap-3">
         <img src="/icon-192.png" alt="" width={48} height={48} className="rounded-input" />
         <div className="min-w-0"><h2 id="install-title" className="text-lg">Install the Ayush app</h2><p className="text-sm text-muted">Open it from your home screen, full screen.</p></div>
@@ -53,5 +54,5 @@ export function InstallButton() {
 export function UpdatePrompt() {
   const { needRefresh: [ready], updateServiceWorker } = useRegisterSW()
   if (!ready) return null
-  return <div role="status" className="no-print fixed inset-x-4 top-4 z-[500] mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-surface p-3 pl-4 shadow-lift"><span>A new version is ready.</span><Button onClick={() => void updateServiceWorker(true)}>Update now</Button></div>
+  return <div role="status" className="sheet no-print fixed inset-x-4 top-4 z-[500] mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-surface p-3 pl-4 shadow-lift"><span>A new version is ready.</span><Button onClick={() => void updateServiceWorker(true)}>Update now</Button></div>
 }

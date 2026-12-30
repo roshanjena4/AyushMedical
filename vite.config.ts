@@ -14,7 +14,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       // Only the app shell is cached. Business data always comes from the server.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      // The 3D login picture is fetched only when needed, not with every app update.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/herb-scene-*.js'] },
       manifest: {
         name: 'Ayush Business Manager',
         short_name: 'Ayush',
@@ -22,8 +23,8 @@ export default defineConfig({
         lang: 'en-IN',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f2f6ee',
-        theme_color: '#123d2d',
+        background_color: '#f7f6f2',
+        theme_color: '#dce8de',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

@@ -70,7 +70,7 @@ export function SalesPage() {
     <>
       <PageHead title="Daily sales" tone="sale"><Button variant="primary" onClick={() => openForm({ kind: 'sale' })}><Plus size={18} aria-hidden />Add sale</Button></PageHead>
       <RangePicker state={state} />
-      <DataTable caption="Daily sales" columns={saleColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()}
+      <DataTable caption="Daily sales" columns={saleColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()}
         empty="No sales in this period. Add a day’s total with Add sale."
         dateOf={(r) => r.sale_date} actions={(r) => [edit(`sales of ${date(r.sale_date)}`, () => openForm({ kind: 'sale', record: r })), remove(`sales of ${date(r.sale_date)}`, busy, () => void del(`sales of ${date(r.sale_date)}`, `The entry of ${money(r.total_amount)} will be removed from all totals and reports.`, () => backend.remove('daily_sales', r.id)))]} />
     </>
@@ -85,7 +85,7 @@ export function ExpensesPage() {
     <>
       <PageHead title="Expenses" tone="expense"><Button variant="primary" onClick={() => openForm({ kind: 'expense' })}><Plus size={18} aria-hidden />Add expense</Button></PageHead>
       <RangePicker state={state} />
-      <DataTable caption="Expenses" columns={expenseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()}
+      <DataTable caption="Expenses" columns={expenseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()}
         empty="No expenses in this period. Record one with Add expense."
         dateOf={(r) => r.expense_date} actions={(r) => [edit(`${r.category_name} expense`, () => openForm({ kind: 'expense', record: r })), remove(`${r.category_name} expense`, busy, () => void del('this expense', `${r.category_name}, ${money(r.amount)} on ${date(r.expense_date)} will be removed.`, () => backend.remove('expenses', r.id)))]} />
     </>
@@ -106,7 +106,7 @@ export function PurchaseTable({ filters, empty }: { filters: ReturnType<typeof i
   })
   return (
     <>
-      <DataTable caption="Purchase bills" columns={purchaseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty={empty}
+      <DataTable caption="Purchase bills" columns={purchaseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty={empty}
         dateOf={(r) => r.bill_date} actions={(r) => [
           ...(withPhotos.has(r.id) ? [{ label: `Photos of ${billName(r)}`, icon: Camera, onClick: () => setPhotos(r) }] : []),
           ...(r.outstanding_amount > 0 ? [{ label: `Pay ${billName(r)}`, icon: HandCoins, onClick: () => openForm({ kind: 'payment', agencyId: r.agency_id, purchaseId: r.id }) }] : []),
@@ -137,7 +137,7 @@ export function PaymentTable({ filters, empty }: { filters: ReturnType<typeof in
     } catch (e) { toast(friendlyError(e)) }
   }
   return (
-    <DataTable caption="Agency payments" columns={paymentColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} error={q.error} onRetry={() => void q.refetch()} empty={empty}
+    <DataTable caption="Agency payments" columns={paymentColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty={empty}
       dateOf={(r) => r.payment_date} actions={(r) => r.is_bill_payment
         // Entered on the bill form, so it is changed there too.
         ? [edit(`${billName(r)}, where this was entered`, () => void editBill(r))]

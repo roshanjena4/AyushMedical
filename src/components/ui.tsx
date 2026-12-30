@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, Clock, LoaderCircle, X } from 'lucide-react'
 import { Dialog as RDialog } from 'radix-ui'
-import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import type { PaymentStatus } from '@/lib/types'
 import { STATUS } from '@/lib/format'
 import { ToneIcon, type Tone } from './tone'
@@ -10,7 +10,6 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 const VARIANTS = {
   primary: 'bg-accent text-accent-ink hover:bg-accent-deep active:bg-accent-deep',
   outline: 'border border-rule bg-surface text-ink hover:border-accent hover:bg-paper-2 active:bg-paper-3',
-  turmeric: 'bg-turmeric text-turmeric-ink hover:bg-turmeric-deep active:bg-turmeric-deep',
   ghost: 'text-ink-2 hover:bg-paper-3 active:bg-paper-3',
   danger: 'bg-error text-accent-ink hover:opacity-90 active:opacity-80',
 }
@@ -50,16 +49,20 @@ export function Field({ label, error, hint, optional, children }: {
   )
 }
 
-export function Dialog({ open, onClose, title, description, tone, children }: {
+export function Dialog({ open, onClose, ...now }: {
   tone?: Tone; open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode
 }) {
+  // While it closes, keep showing what was in it.
+  const last = useRef(now)
+  if (open) last.current = now
+  const { title, description, tone, children } = last.current
   return (
     <RDialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <RDialog.Portal>
         <RDialog.Overlay className="overlay fixed inset-0 z-[400] bg-scrim" />
-        <div className="pointer-events-none fixed inset-0 z-[400] flex items-end justify-center sm:items-center sm:p-6">
+        <div data-state={open ? 'open' : 'closed'} className="holder pointer-events-none fixed inset-0 z-[400] flex items-end justify-center sm:items-center sm:p-6">
           {/* A tap outside must not throw away what was typed. */}
-          <RDialog.Content onInteractOutside={(e) => e.preventDefault()} {...(description ? {} : { 'aria-describedby': undefined })}
+          <RDialog.Content inert={!open} onInteractOutside={(e) => e.preventDefault()} {...(description ? {} : { 'aria-describedby': undefined })}
             className="sheet pointer-events-auto flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-card bg-surface shadow-lift sm:max-w-lg sm:rounded-card">
             <div className="flex items-center gap-3 bg-paper-2 py-3 pr-2 pl-5">
               {tone && <ToneIcon tone={tone} />}

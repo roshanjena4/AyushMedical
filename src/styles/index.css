@@ -10,7 +10,7 @@
   --color-paper-2: var(--color-paper-2); --color-paper-3: var(--color-paper-3);
   --color-ink: var(--color-ink); --color-ink-2: var(--color-ink-2); --color-muted: var(--color-muted); --color-rule: var(--color-rule);
   --color-forest: var(--color-forest); --color-forest-2: var(--color-forest-2); --color-forest-ink: var(--color-forest-ink); --color-forest-muted: var(--color-forest-muted);
-  --color-turmeric: var(--color-turmeric); --color-turmeric-deep: var(--color-turmeric-deep); --color-turmeric-ink: var(--color-turmeric-ink);
+  --color-stitch: var(--color-stitch); --color-turmeric: var(--color-turmeric); --color-turmeric-deep: var(--color-turmeric-deep); --color-turmeric-ink: var(--color-turmeric-ink);
   --color-accent: var(--color-accent); --color-accent-deep: var(--color-accent-deep); --color-accent-soft: var(--color-accent-soft); --color-accent-ink: var(--color-accent-ink);
   --color-error: var(--color-error); --color-error-soft: var(--color-error-soft); --color-warn: var(--color-warn); --color-warn-soft: var(--color-warn-soft); --color-scrim: var(--color-scrim);
   --color-sale: var(--color-sale); --color-sale-soft: var(--color-sale-soft); --color-expense: var(--color-expense); --color-expense-soft: var(--color-expense-soft);
@@ -45,27 +45,29 @@
 
   .card { background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 
-  /* The book cover: herbal green cloth with a pressed leaf pattern. */
+  /* The book cover: soft sage cloth with a pressed leaf pattern. */
   .cover { position: relative; isolation: isolate; background: var(--color-forest); color: var(--color-forest-ink); }
-  .cover::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-forest-ink); opacity: 0.07; mask: url('/leaves.svg') right -30px top -20px / 260px no-repeat; }
-  .cover :focus-visible, .cover:focus-visible { outline-color: var(--color-turmeric); }
+  .cover:not(.cover-plain)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-forest-ink); opacity: 0.09; mask: url('/leaves.svg') right -30px top -20px / 260px no-repeat; }
 
-  /* Turmeric thread, as on a hand-stitched account book. */
-  .thread-x { height: 2px; background: repeating-linear-gradient(90deg, var(--color-turmeric) 0 12px, transparent 12px 19px); }
-  .spine { background: repeating-linear-gradient(180deg, var(--color-turmeric) 0 14px, transparent 14px 22px) right 9px top / 2px 100% no-repeat, var(--color-forest); }
+  .herb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-  /* The open page's tab joins the page itself. */
-  .page-tab { position: relative; border-radius: var(--radius-input) 0 0 var(--radius-input); }
-  .page-tab[aria-current='page'] { background: var(--color-paper); color: var(--color-ink); }
-  .page-tab[aria-current='page']::before, .page-tab[aria-current='page']::after { content: ''; position: absolute; right: 0; width: 14px; height: 14px; pointer-events: none; }
-  .page-tab[aria-current='page']::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--color-paper) 14px); }
-  .page-tab[aria-current='page']::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--color-paper) 14px); }
+  /* Stitching, as on a hand-stitched account book. */
+  .thread-x { height: 2px; background: repeating-linear-gradient(90deg, var(--color-stitch) 0 12px, transparent 12px 19px); }
+  .spine { background: repeating-linear-gradient(180deg, var(--color-stitch) 0 14px, transparent 14px 22px) right 9px top / 2px 100% no-repeat, var(--color-forest); }
+
+  /* The open page's tab joins the page itself, and slides to the next page. */
+  .page-tab { position: absolute; inset: 0 0 auto; height: 44px; background: var(--color-paper); border-radius: var(--radius-input) 0 0 var(--radius-input); transition: transform var(--dur-slide) var(--ease-slide); }
+  .page-tab::before, .page-tab::after { content: ''; position: absolute; right: 0; width: 14px; height: 14px; pointer-events: none; }
+  .page-tab::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--color-paper) 14px); }
+  .page-tab::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--color-paper) 14px); }
+  .nav-mark { position: absolute; top: 3px; left: 0; width: 20%; display: flex; justify-content: center; pointer-events: none; transition: transform var(--dur-slide) var(--ease-slide); }
+  .nav-mark > span { width: 56px; height: 32px; border-radius: var(--radius-pill); background: var(--color-accent); }
 
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter); }
-  .chip { min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-rule); background: var(--color-surface); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-micro); }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--color-rule); background: var(--color-surface); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-short), border-color var(--dur-short), color var(--dur-short); }
   /* Phones keep :hover on after a tap, so hover must never apply to the chosen chip. */
   @media (hover: hover) { .chip:not([aria-pressed='true'], :disabled):hover { background: var(--color-paper-3); } }
-  .chip[aria-pressed='true'] { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-forest-ink); }
+  .chip[aria-pressed='true'] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
   .chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* Sits above the phone menu bar when there is one, else at the bottom edge. */
@@ -75,11 +77,36 @@
   .skeleton { background: var(--color-paper-3); border-radius: var(--radius-input); animation: pulse 1.4s var(--ease-in-out) infinite; }
   .cover .skeleton { background: var(--color-forest-2); }
   .overlay { animation: fade var(--dur-short) var(--ease-out); }
-  .sheet { animation: rise var(--dur-short) var(--ease-out); }
+  .sheet { animation: rise 280ms var(--ease-slide); }
+  /* Leaving is quicker than arriving, and never blocks the next tap. */
+  .overlay[data-state='closed'] { animation: fade-out var(--dur-leave) ease-in forwards; pointer-events: none; }
+  .sheet[data-state='closed'] { animation: sink var(--dur-leave) ease-in forwards; pointer-events: none; }
+  /* The library removes this box as soon as it has no animation, so it waits for the sheet inside. */
+  .holder[data-state='closed'] { animation: hold var(--dur-leave) linear forwards; }
+  .appear { animation: fade var(--dur-short) var(--ease-out); }
+  .page-in { animation: settle 280ms var(--ease-slide); }
+  [data-page-fades] .page-in { animation-name: rise; }
 }
 @keyframes pulse { 50% { opacity: 0.5; } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes hold { to { visibility: visible; } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes sink { to { opacity: 0; transform: translateY(28px); } }
+@keyframes settle { from { transform: translateY(10px); } }
+
+/* Page and tab changes: the new page fades in over the old one. The menus stay still, only their highlight moves. */
+.vt-top { view-transition-name: bar-top; }
+.vt-side { view-transition-name: bar-side; }
+.vt-bottom { view-transition-name: bar-bottom; }
+/* With a pop-up open the menus must stay behind it. */
+body:has([role='dialog'], [role='alertdialog']) :is(.vt-top, .vt-side, .vt-bottom) { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation: none; }
+::view-transition-image-pair(*) { isolation: auto; }
+::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; animation: none; }
+::view-transition-new(root) { animation: fade 240ms var(--ease-in-out); }
+::view-transition-old(bar-top), ::view-transition-old(bar-side), ::view-transition-old(bar-bottom) { display: none; }
 
 @media print {
   .no-print { display: none !important; }

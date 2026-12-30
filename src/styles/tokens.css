@@ -1,29 +1,34 @@
 /* Ayush design tokens: a modern bahi-khata (the shop's cloth-bound account book).
- * Forest = the cover, turmeric = the stitching, page = the paper. Each kind of money has one fixed colour. */
+ * Colours follow the 60-30-10 rule:
+ *   60% warm neutral (paper, surface): page and cards.
+ *   30% soft sage (forest): menus, header and the main card, with dark text.
+ *   10% herbal green (accent): buttons, links and whatever is chosen. Turmeric is only for the Add button.
+ * Each kind of money has one fixed colour. */
 :root {
   color-scheme: light;
   --space-xs: 8px; --space-sm: 12px; --space-3xl: 96px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.5rem; --text-2xl: 1.9rem; --text-3xl: 2.3rem;
   --text-display: 1.9rem; --text-section: 1.25rem; --text-title: 1rem; --text-lead: 1rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms;
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-leave: 170ms; --dur-slide: 340ms; --ease-slide: cubic-bezier(0.3, 0.9, 0.3, 1);
   --container: 1280px; --gutter: 32px;
 
-  --color-paper: oklch(96.8% 0.012 130); --color-surface: oklch(99.6% 0.003 130);
-  --color-paper-2: oklch(95% 0.018 145); --color-paper-3: oklch(92% 0.026 148);
-  --color-ink: oklch(23% 0.03 165); --color-ink-2: oklch(35% 0.025 165); --color-muted: oklch(48% 0.022 160);
-  --color-rule: oklch(89% 0.018 145);
+  --color-paper: oklch(97.3% 0.006 95); --color-surface: oklch(99.5% 0.002 95);
+  --color-paper-2: oklch(95.8% 0.008 105); --color-paper-3: oklch(92.6% 0.012 120);
+  --color-ink: oklch(26% 0.016 165); --color-ink-2: oklch(38% 0.016 165); --color-muted: oklch(49% 0.014 160);
+  --color-rule: oklch(89.5% 0.01 110);
 
-  --color-forest: oklch(30% 0.055 164); --color-forest-2: oklch(36% 0.063 162); --color-forest-ink: oklch(96% 0.02 140); --color-forest-muted: oklch(83% 0.04 150);
-  --color-turmeric: oklch(80% 0.155 80); --color-turmeric-deep: oklch(75% 0.155 76); --color-turmeric-ink: oklch(25% 0.05 70);
+  --color-forest: oklch(92% 0.019 150); --color-forest-2: oklch(88.8% 0.024 150); --color-forest-ink: oklch(29% 0.035 166); --color-forest-muted: oklch(43% 0.035 164);
+  --color-stitch: oklch(74% 0.055 158);
+  --color-turmeric: oklch(82% 0.115 82); --color-turmeric-deep: oklch(77% 0.12 78); --color-turmeric-ink: oklch(25% 0.05 70);
 
-  --color-accent: oklch(46% 0.105 160); --color-accent-deep: oklch(38% 0.085 162); --color-accent-soft: oklch(92% 0.05 155); --color-accent-ink: oklch(99% 0.006 160);
-  --color-focus: oklch(46% 0.13 160);
+  --color-accent: oklch(49% 0.08 168); --color-accent-deep: oklch(41% 0.07 168); --color-accent-soft: oklch(92% 0.034 162); --color-accent-ink: oklch(99% 0.006 160);
+  --color-focus: oklch(49% 0.1 168);
   --color-error: oklch(50% 0.18 27); --color-error-soft: oklch(94.5% 0.03 27);
   --color-warn: oklch(46% 0.1 65); --color-warn-soft: oklch(94% 0.06 85);
   --color-scrim: oklch(22% 0.04 165 / 0.55);
 
-  --color-sale: oklch(46% 0.105 160); --color-sale-soft: oklch(92% 0.05 155);
+  --color-sale: oklch(47% 0.085 165); --color-sale-soft: oklch(92.5% 0.035 160);
   --color-expense: oklch(52% 0.14 38); --color-expense-soft: oklch(93.5% 0.035 45);
   --color-purchase: oklch(46% 0.1 255); --color-purchase-soft: oklch(93.5% 0.028 250);
   --color-payment: oklch(47% 0.1 70); --color-payment-soft: oklch(93.5% 0.06 88);
@@ -32,7 +37,7 @@
   --color-patient: oklch(46% 0.085 210); --color-patient-soft: oklch(93.5% 0.03 205);
 
   /* Payment status, the same everywhere: green = paid or nothing owed, orange = part paid, red = unpaid. */
-  --color-paid: oklch(46% 0.115 155); --color-paid-soft: oklch(92% 0.055 155); --color-paid-bar: oklch(58% 0.14 155);
+  --color-paid: oklch(46% 0.095 158); --color-paid-soft: oklch(92.5% 0.04 158); --color-paid-bar: oklch(60% 0.11 158);
   --color-part: oklch(50% 0.125 52); --color-part-soft: oklch(93.5% 0.055 70); --color-part-bar: oklch(70% 0.17 58);
   --color-due: oklch(50% 0.185 27); --color-due-soft: oklch(94.5% 0.03 27); --color-due-bar: oklch(58% 0.2 27);
 

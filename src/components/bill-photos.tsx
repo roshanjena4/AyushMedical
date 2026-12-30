@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { useAction, useBackend, useList } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
 import { billName, capital } from '@/lib/format'
@@ -13,6 +14,8 @@ export function BillPhotos({ purchase, onClose }: { purchase: Purchase; onClose:
   const toast = useToast()
   const { busy, run } = useAction()
   const images = useList<BillImage>('bill_images', { filters: [{ col: 'purchase_id', op: 'eq', value: purchase.id }], order: [['created_at', 'asc']] })
+  const [open, setOpen] = useState(true)
+  const close = () => { setOpen(false); setTimeout(onClose, 200) } // after the closing movement
   const paths = images.data?.map((i) => i.storage_path) ?? []
   const urls = useQuery({ queryKey: ['urls', paths], queryFn: () => backend.imageUrls(paths), enabled: paths.length > 0, staleTime: 30 * 60_000 })
   const error = images.error ?? urls.error
@@ -23,7 +26,7 @@ export function BillPhotos({ purchase, onClose }: { purchase: Purchase; onClose:
     if (failed) toast(failed)
   }
   return (
-    <Dialog open onClose={onClose} title={capital(billName(purchase))} description={purchase.agency_name}>
+    <Dialog open={open} onClose={close} title={capital(billName(purchase))} description={purchase.agency_name}>
       {error ? <ErrorBox onRetry={() => { void images.refetch(); void urls.refetch() }}>{friendlyError(error)}</ErrorBox>
         : images.isPending || (paths.length > 0 && urls.isPending) ? <div role="status" aria-label="Loading photos" className="skeleton h-64" />
         : (

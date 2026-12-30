@@ -1,5 +1,5 @@
 import { TrendingDown, TrendingUp } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Chart, type ChartPoint } from '@/components/charts'
 import { comparableRange, RangePicker, useRange } from '@/components/date-range'
@@ -42,6 +42,7 @@ function PeriodCharts({ range }: { range: Range }) {
   const balances = useList<AgencyBalance>('v_agency_balances', { order: [['outstanding', 'desc'], ['name', 'asc']] })
   const expenses = useList<Expense>('v_expenses', { filters: inRange('expense_date', range), order: [['expense_date', 'desc'], ['id', 'asc']] })
 
+  const [waited] = useState(!now.data || !then.data || !balances.data || !expenses.data)
   const error = now.error ?? then.error ?? balances.error ?? expenses.error
   if (error) return <ErrorBox onRetry={() => { void now.refetch(); void then.refetch(); void balances.refetch(); void expenses.refetch() }}>{friendlyError(error)}</ErrorBox>
   if (!now.data || !then.data || !balances.data || !expenses.data) return <div role="status" aria-label="Loading charts" className="grid gap-5 lg:grid-cols-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-72" />)}</div>
@@ -91,9 +92,9 @@ function PeriodCharts({ range }: { range: Range }) {
   const empty = (what: string) => <p className="rounded-input bg-paper-2 px-4 py-10 text-center text-ink-2">{what}</p>
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={cx('flex flex-col gap-5', waited && 'appear')}>
       <p className="-mb-2 max-w-none text-muted">{rangeName(range)}, compared with {oldName}.{noSaleToday && ' Today’s sale is not entered yet, so today counts as ₹0.'}</p>
-      <dl className={cx('card m-0 grid grid-cols-2 gap-px overflow-hidden bg-rule lg:grid-cols-5', stale && 'opacity-60')}>
+      <dl className={cx('card m-0 grid grid-cols-2 gap-px overflow-hidden bg-rule transition-opacity duration-[180ms] lg:grid-cols-5', stale && 'opacity-60')}>
         {KPIS.map(([label, key, tone]) => <Kpi key={key} label={label} tone={tone} value={sum(days, key)} before={sum(old, key)} goodWhen={key === 'total_sales' || key === 'net_amount' ? 'up' : key === 'total_expenses' ? 'down' : undefined} />)}
       </dl>
 

@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, EllipsisVertical, Search, type LucideIcon } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { friendlyError } from '@/lib/errors'
 import { money, shortMonth } from '@/lib/format'
@@ -27,7 +27,7 @@ const PAGE = 50
 /** A leaf from a tear-off calendar. */
 const DateLeaf = ({ d }: { d: string }) => (
   <span aria-hidden className="flex w-11 shrink-0 flex-col items-center overflow-hidden rounded-input border border-rule bg-surface text-center leading-none">
-    <span className="w-full bg-forest py-1 text-xs text-forest-ink">{shortMonth(d)}</span>
+    <span className="w-full bg-forest py-1 text-xs font-medium text-forest-ink">{shortMonth(d)}</span>
     <span className="py-1.5 font-display text-lg leading-none font-bold">{Number(d.slice(8))}</span>
   </span>
 )
@@ -42,13 +42,24 @@ const RowMenu = ({ items }: { items: Action[] }) => (
   </DropdownMenu.Root>
 )
 
-export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, error, onRetry, empty, search = true, caption }: {
+export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, stale, error, onRetry, empty, search = true, caption }: {
   columns: Column<T>[]; rows: T[] | undefined; rowKey: (r: T) => string; actions?: (r: T) => Action[]; dateOf?: (r: T) => string
-  loading?: boolean; error?: unknown; onRetry?: () => void; empty: ReactNode; search?: boolean; caption: string
+  loading?: boolean; /** Still showing the earlier filter's rows: dimmed until the new ones arrive. */ stale?: boolean; error?: unknown; onRetry?: () => void; empty: ReactNode; search?: boolean; caption: string
 }) {
   const [params, setParams] = useSearchParams()
   const [shown, setShown] = useState(PAGE)
   const phone = usePhone()
+  const [waited] = useState(!rows) // fade in only when a loading state was shown first
+  const fade = cx('transition-opacity duration-[180ms]', stale && 'opacity-35')
+  // New rows after a filter change fade in, even when they come at once. Saving or live sync does not fade.
+  const list = useRef<HTMLDivElement>(null)
+  const filter = ['period', 'from', 'to'].map((k) => params.get(k)).join()
+  const faded = useRef(filter)
+  useEffect(() => {
+    if (stale || faded.current === filter) return
+    faded.current = filter
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) list.current?.animate([{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' })
+  }, [filter, stale, rows])
   const q = search ? (params.get('q') ?? '') : ''
   const [sortKey, sortDir] = (params.get('sort') ?? '').split('.')
   const set = (key: string, value: string) => setParams((p) => { if (value) p.set(key, value); else p.delete(key); return p }, { replace: true })
@@ -74,7 +85,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
 
   if (error && !rows) return <ErrorBox onRetry={onRetry}>{friendlyError(error)}</ErrorBox>
   if (loading && !rows) return <div aria-label="Loading" role="status" className="space-y-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton h-14" />)}</div>
-  if (!rows?.length) return <div className="rounded-card border-2 border-dashed border-rule px-6 py-12 text-center text-ink-2">{empty}</div>
+  if (!rows?.length) return <div className="appear rounded-card border-2 border-dashed border-rule px-6 py-12 text-center text-ink-2">{empty}</div>
 
   const totals = columns.filter((c) => c.total)
   const sum = (c: Column<T>) => visible.reduce((s, r) => s + Math.round(Number(c.value(r)) * 100), 0) / 100
@@ -84,7 +95,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
   const rest = columns.filter((c) => c !== title && c !== figure && c.phone !== 'hide')
 
   return (
-    <div className="card overflow-hidden">
+    <div className={cx('card overflow-hidden', waited && 'appear')}>
       {search && (
         <div className="no-print flex gap-2 border-b border-rule bg-paper-2 p-3">
           <label className="relative block min-w-0 flex-1 sm:max-w-xs">
@@ -100,7 +111,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
           )}
         </div>
       )}
-      {!visible.length ? <p className="mx-auto px-4 py-10 text-center text-ink-2">Nothing matches “{q}”.</p> : phone ? (
+      <div ref={list} className={fade}>{!visible.length ? <p className="mx-auto px-4 py-10 text-center text-ink-2">Nothing matches “{q}”.</p> : phone ? (
         <>
           {totals.length > 0 && <dl className="m-0 grid grid-cols-3 gap-y-2 border-b border-rule py-3">{totals.filter((c) => c.phone !== 'hide').map((c) => <div key={c.key} className="min-w-0 px-3"><dt className="truncate text-sm text-muted">{c.label}</dt><dd className="m-0 font-display text-lg leading-tight font-bold">{money(sum(c))}</dd></div>)}</dl>}
           <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={caption}>
@@ -156,7 +167,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
             )}
           </table>
         </div>
-      )}
+      )}</div>
       {visible.length > shown && <div className="no-print border-t border-rule p-3 text-center"><Button onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, visible.length - shown)} more of {visible.length}</Button></div>}
     </div>
   )

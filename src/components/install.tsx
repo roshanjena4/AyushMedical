@@ -1,9 +1,9 @@
 import { Download } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Button } from './ui'
 
-interface InstallEvent extends Event { prompt(): Promise<unknown> }
+interface InstallEvent extends Event { prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }> }
 let event: InstallEvent | null = null
 const listeners = new Set<() => void>()
 const update = (e: InstallEvent | null) => { event = e; listeners.forEach((l) => l()) }
@@ -11,8 +11,35 @@ const update = (e: InstallEvent | null) => { event = e; listeners.forEach((l) =>
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); update(e as InstallEvent) })
 addEventListener('appinstalled', () => update(null))
 
+const useInstallEvent = () => useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb) }, () => event)
+
+const SNOOZE_KEY = 'install-not-now', SNOOZE_DAYS = 14
+const snoozed = () => Date.now() - Number(localStorage.getItem(SNOOZE_KEY) ?? 0) < SNOOZE_DAYS * 86_400_000
+
+/** Offers the install on phones as soon as the browser allows it. "Not now" hides it for two weeks. */
+export function InstallPrompt() {
+  const ready = useInstallEvent()
+  const [hidden, setHidden] = useState(snoozed)
+  if (!ready || hidden) return null
+  const later = () => { localStorage.setItem(SNOOZE_KEY, String(Date.now())); setHidden(true) }
+  const install = async () => {
+    const { outcome } = await ready.prompt()
+    if (outcome === 'dismissed') later()
+    update(null) // the browser allows each event to be used once
+  }
+  return (
+    <section aria-labelledby="install-title" className="sheet no-print install-pop fixed inset-x-3 z-[250] mx-auto max-w-md rounded-card border border-rule bg-surface p-4 shadow-lift lg:hidden">
+      <div className="flex items-center gap-3">
+        <img src="/icon-192.png" alt="" width={48} height={48} className="rounded-input" />
+        <div className="min-w-0"><h2 id="install-title" className="text-lg">Install the Ayush app</h2><p className="text-sm text-muted">Open it from your home screen, full screen.</p></div>
+      </div>
+      <div className="mt-3 flex gap-2 *:flex-1"><Button onClick={later}>Not now</Button><Button variant="primary" onClick={() => void install()}><Download size={18} aria-hidden />Install</Button></div>
+    </section>
+  )
+}
+
 export function InstallButton() {
-  const ready = useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb) }, () => event)
+  const ready = useInstallEvent()
   if (matchMedia('(display-mode: standalone)').matches) return null
   return (
     <section className="card p-5"><h2>Install on this device</h2>

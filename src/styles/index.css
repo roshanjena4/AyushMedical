@@ -63,6 +63,10 @@
   .chip[aria-pressed='true'] { background: var(--color-forest); border-color: var(--color-forest); color: var(--color-forest-ink); }
   .chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
+  /* Sits above the phone menu bar when there is one, else at the bottom edge. */
+  .install-pop { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  body:has(nav[aria-label='Quick']) .install-pop { bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+
   .skeleton { background: var(--color-paper-3); border-radius: var(--radius-input); animation: pulse 1.4s var(--ease-in-out) infinite; }
   .cover .skeleton { background: var(--color-forest-2); }
   .overlay { animation: fade var(--dur-short) var(--ease-out); }

@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { FeedbackProvider } from '@/components/feedback'
-import { UpdatePrompt } from '@/components/install'
+import { InstallPrompt, UpdatePrompt } from '@/components/install'
 import { createBackend } from '@/lib/backend'
 import { BackendContext } from '@/lib/data'
 import { App } from './app'
@@ -18,7 +18,7 @@ root.render(
     {backend ? (
       <QueryClientProvider client={queryClient}>
         <BackendContext value={backend}>
-          <BrowserRouter><FeedbackProvider><App /><UpdatePrompt /></FeedbackProvider></BrowserRouter>
+          <BrowserRouter><FeedbackProvider><App /><InstallPrompt /><UpdatePrompt /></FeedbackProvider></BrowserRouter>
         </BackendContext>
       </QueryClientProvider>
     ) : (

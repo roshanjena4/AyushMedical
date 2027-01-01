@@ -1,8 +1,8 @@
-import { HandCoins, IndianRupee, ShoppingBag, Store, UserRound, Wallet, type LucideIcon } from 'lucide-react'
+import { HandCoins, Handshake, IndianRupee, ShoppingBag, Store, UserRound, Wallet, type LucideIcon } from 'lucide-react'
 import { cx } from './ui'
 
 /** One colour and one icon per kind of money, the same on every screen. */
-export type Tone = 'sale' | 'expense' | 'purchase' | 'payment' | 'agency' | 'patient'
+export type Tone = 'sale' | 'expense' | 'purchase' | 'payment' | 'agency' | 'patient' | 'udhar'
 export const TONE: Record<Tone, { icon: LucideIcon; chip: string; bar: string }> = {
   sale: { icon: IndianRupee, chip: 'bg-sale-soft text-sale', bar: 'bg-sale' },
   expense: { icon: Wallet, chip: 'bg-expense-soft text-expense', bar: 'bg-expense' },
@@ -10,6 +10,7 @@ export const TONE: Record<Tone, { icon: LucideIcon; chip: string; bar: string }>
   payment: { icon: HandCoins, chip: 'bg-payment-soft text-payment', bar: 'bg-payment' },
   agency: { icon: Store, chip: 'bg-agency-soft text-agency', bar: 'bg-agency' },
   patient: { icon: UserRound, chip: 'bg-patient-soft text-patient', bar: 'bg-patient' },
+  udhar: { icon: Handshake, chip: 'bg-udhar-soft text-udhar', bar: 'bg-udhar' },
 }
 export function ToneIcon({ tone, small }: { tone: Tone; small?: boolean }) {
   const { icon: Icon, chip } = TONE[tone]

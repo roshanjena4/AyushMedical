@@ -10,7 +10,7 @@ import { Button, cx, DUE, PageHead, StatusTag } from '@/components/ui'
 import { inRange, useAction, useBackend, useList } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
 import { billName, capital, date, modeName, money, STATUS } from '@/lib/format'
-import type { BillImage, Expense, Payment, Purchase, Sale } from '@/lib/types'
+import type { Agency, BillImage, Expense, Payment, Purchase, Sale } from '@/lib/types'
 
 /** Asks first, then deletes, then reports. */
 export function useDelete() {
@@ -23,8 +23,23 @@ export function useDelete() {
   }
   return { busy, del }
 }
-const edit = (what: string, onClick: () => void): Action => ({ label: `Edit ${what}`, icon: Pencil, onClick })
-const remove = (what: string, disabled: boolean, onClick: () => void): Action => ({ label: `Delete ${what}`, icon: Trash2, onClick, disabled, danger: true })
+/** Opens a bill or payment when only its id is known. A payment entered on a bill is opened there. */
+export function useOpenRecord() {
+  const backend = useBackend(), openForm = useForm(), toast = useToast()
+  const find = async <T,>(source: string, id: string) => {
+    try { return (await backend.list<T>(source, { filters: [{ col: 'id', op: 'eq', value: id }] })).at(0) } catch (e) { toast(friendlyError(e)) }
+  }
+  const openBill = async (id: string) => { const record = await find<Purchase>('v_purchases', id); if (record) openForm({ kind: 'purchase', record }) }
+  const openPayment = async (id: string) => {
+    const record = await find<Payment>('v_agency_payments', id)
+    if (record?.is_bill_payment) await openBill(record.purchase_id!)
+    else if (record) openForm({ kind: 'payment', record })
+  }
+  const openAgency = async (id: string) => { const record = await find<Agency>('agencies', id); if (record) openForm({ kind: 'agency', record }) }
+  return { openBill, openPayment, openAgency }
+}
+export const edit = (what: string, onClick: () => void): Action => ({ label: `Edit ${what}`, icon: Pencil, onClick })
+export const remove = (what: string, disabled: boolean, onClick: () => void): Action => ({ label: `Delete ${what}`, icon: Trash2, onClick, disabled, danger: true })
 const withMark = (name: string) => <span className="flex items-center gap-2.5"><span className="hidden min-[90rem]:block"><Monogram name={name} /></span>{name}</span>
 
 export const saleColumns: Column<Sale>[] = [
@@ -72,7 +87,7 @@ export function SalesPage() {
       <RangePicker state={state} />
       <DataTable caption="Daily sales" columns={saleColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()}
         empty="No sales in this period. Add a day’s total with Add sale."
-        dateOf={(r) => r.sale_date} actions={(r) => [edit(`sales of ${date(r.sale_date)}`, () => openForm({ kind: 'sale', record: r })), remove(`sales of ${date(r.sale_date)}`, busy, () => void del(`sales of ${date(r.sale_date)}`, `The entry of ${money(r.total_amount)} will be removed from all totals and reports.`, () => backend.remove('daily_sales', r.id)))]} />
+        dateOf={(r) => r.sale_date} onOpen={(r) => openForm({ kind: 'sale', record: r })} actions={(r) => [edit(`sales of ${date(r.sale_date)}`, () => openForm({ kind: 'sale', record: r })), remove(`sales of ${date(r.sale_date)}`, busy, () => void del(`sales of ${date(r.sale_date)}`, `The entry of ${money(r.total_amount)} will be removed from all totals and reports.`, () => backend.remove('daily_sales', r.id)))]} />
     </>
   )
 }
@@ -87,7 +102,7 @@ export function ExpensesPage() {
       <RangePicker state={state} />
       <DataTable caption="Expenses" columns={expenseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()}
         empty="No expenses in this period. Record one with Add expense."
-        dateOf={(r) => r.expense_date} actions={(r) => [edit(`${r.category_name} expense`, () => openForm({ kind: 'expense', record: r })), remove(`${r.category_name} expense`, busy, () => void del('this expense', `${r.category_name}, ${money(r.amount)} on ${date(r.expense_date)} will be removed.`, () => backend.remove('expenses', r.id)))]} />
+        dateOf={(r) => r.expense_date} onOpen={(r) => openForm({ kind: 'expense', record: r })} actions={(r) => [edit(`${r.category_name} expense`, () => openForm({ kind: 'expense', record: r })), remove(`${r.category_name} expense`, busy, () => void del('this expense', `${r.category_name}, ${money(r.amount)} on ${date(r.expense_date)} will be removed.`, () => backend.remove('expenses', r.id)))]} />
     </>
   )
 }
@@ -107,7 +122,7 @@ export function PurchaseTable({ filters, empty }: { filters: ReturnType<typeof i
   return (
     <>
       <DataTable caption="Purchase bills" columns={purchaseColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty={empty}
-        dateOf={(r) => r.bill_date} actions={(r) => [
+        dateOf={(r) => r.bill_date} onOpen={(r) => openForm({ kind: 'purchase', record: r })} actions={(r) => [
           ...(withPhotos.has(r.id) ? [{ label: `Photos of ${billName(r)}`, icon: Camera, onClick: () => setPhotos(r) }] : []),
           ...(r.outstanding_amount > 0 ? [{ label: `Pay ${billName(r)}`, icon: HandCoins, onClick: () => openForm({ kind: 'payment', agencyId: r.agency_id, purchaseId: r.id }) }] : []),
           edit(billName(r), () => openForm({ kind: 'purchase', record: r })), remove(billName(r), busy, () => void removeBill(r)),
@@ -128,19 +143,14 @@ export function PurchasesPage() {
 }
 
 export function PaymentTable({ filters, empty }: { filters: ReturnType<typeof inRange>; empty: string }) {
-  const backend = useBackend(), openForm = useForm(), toast = useToast(), { busy, del } = useDelete()
+  const backend = useBackend(), openForm = useForm(), { busy, del } = useDelete()
   const q = useList<Payment>('v_agency_payments', { filters, order: [['payment_date', 'desc'], ['created_at', 'desc'], ['id', 'asc']] })
-  const editBill = async (r: Payment) => {
-    try {
-      const [record] = await backend.list<Purchase>('v_purchases', { filters: [{ col: 'id', op: 'eq', value: r.purchase_id! }] })
-      if (record) openForm({ kind: 'purchase', record })
-    } catch (e) { toast(friendlyError(e)) }
-  }
+  const { openBill } = useOpenRecord()
   return (
     <DataTable caption="Agency payments" columns={paymentColumns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty={empty}
-      dateOf={(r) => r.payment_date} actions={(r) => r.is_bill_payment
+      dateOf={(r) => r.payment_date} onOpen={(r) => (r.is_bill_payment ? void openBill(r.purchase_id!) : openForm({ kind: 'payment', record: r }))} actions={(r) => r.is_bill_payment
         // Entered on the bill form, so it is changed there too.
-        ? [edit(`${billName(r)}, where this was entered`, () => void editBill(r))]
+        ? [edit(`${billName(r)}, where this was entered`, () => void openBill(r.purchase_id!))]
         : [edit(`payment to ${r.agency_name}`, () => openForm({ kind: 'payment', record: r })), remove(`payment to ${r.agency_name}`, busy, () => void del('this payment', `${money(r.amount)} paid to ${r.agency_name} on ${date(r.payment_date)} will be removed, and the outstanding will go up again.`, () => backend.remove('agency_payments', r.id)))]} />
   )
 }

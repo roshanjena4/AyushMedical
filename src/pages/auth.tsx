@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useHerbs } from '@/components/herbs'
 import { Button, cx, ErrorBox, Field } from '@/components/ui'
 import { useBackend } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
@@ -7,16 +8,7 @@ import { friendlyError } from '@/lib/errors'
 /** The 3D bottle. Decoration only: without it (old phone, data saver, error) the page is complete. */
 function Herbs() {
   const host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
-    let gone = false, stop: (() => void) | undefined
-    // After the form is on screen, so it never delays logging in.
-    const wait = setTimeout(() => {
-      import('@/components/herb-scene').then((m) => (gone ? undefined : m.showHerbs(host.current!, stage.current!))).then((end) => { if (gone) end?.(); else if (end) { stop = end; setReady(true) } }).catch(() => {})
-    }, 60)
-    return () => { gone = true; clearTimeout(wait); stop?.() }
-  }, [])
+  const ready = useHerbs(async () => (await import('@/components/herb-scene')).showHerbs(host.current!, stage.current!), 60)
   return (
     <div aria-hidden className="auth-art pointer-events-none absolute inset-0 -z-1">
       <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none"><path className="fill-forest-2" d="M62 0C58 34 40 66 8 100H52C74 70 88 34 92 0Z" /><path className="fill-stitch opacity-45" d="M100 34C84 42 78 62 100 82Z" /><path className="fill-stitch opacity-55" d="M0 80C18 80 34 88 44 100H0Z" /></svg>

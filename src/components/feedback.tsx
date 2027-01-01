@@ -1,6 +1,7 @@
 import { CircleCheck } from 'lucide-react'
 import { AlertDialog } from 'radix-ui'
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { useBackCloses } from '@/lib/history'
 import { Button } from './ui'
 
 interface Ask { title: string; body: ReactNode; confirm: string }
@@ -27,6 +28,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   if (ask) last.current = ask
   const shown = last.current
   const answer = (ok: boolean) => { resolve.current?.(ok); resolve.current = undefined; setAsk(null) }
+  useBackCloses(!!ask, () => answer(false))
 
   return (
     <ToastContext value={toast}>

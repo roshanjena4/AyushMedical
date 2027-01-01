@@ -17,6 +17,7 @@
   --color-purchase: var(--color-purchase); --color-purchase-soft: var(--color-purchase-soft); --color-payment: var(--color-payment); --color-payment-soft: var(--color-payment-soft);
   --color-agency: var(--color-agency); --color-agency-soft: var(--color-agency-soft); --color-cash: var(--chart-cash); --color-upi: var(--chart-upi);
   --color-patient: var(--color-patient); --color-patient-soft: var(--color-patient-soft);
+  --color-udhar: var(--color-udhar); --color-udhar-soft: var(--color-udhar-soft);
   --color-paid: var(--color-paid); --color-paid-soft: var(--color-paid-soft); --color-paid-bar: var(--color-paid-bar);
   --color-part: var(--color-part); --color-part-soft: var(--color-part-soft); --color-part-bar: var(--color-part-bar);
   --color-due: var(--color-due); --color-due-soft: var(--color-due-soft); --color-due-bar: var(--color-due-bar);
@@ -101,11 +102,14 @@
 .vt-bottom { view-transition-name: bar-bottom; }
 /* With a pop-up open the menus must stay behind it. */
 body:has([role='dialog'], [role='alertdialog']) :is(.vt-top, .vt-side, .vt-bottom) { view-transition-name: none; }
+/* Changing the theme: one picture of the whole screen, opened by theme.ts as a growing circle. */
+[data-theme-changes] :is(.vt-top, .vt-side, .vt-bottom) { view-transition-name: none; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation: none; }
 ::view-transition-image-pair(*) { isolation: auto; }
 ::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; animation: none; }
 ::view-transition-new(root) { animation: fade 240ms var(--ease-in-out); }
+[data-theme-changes]::view-transition-new(root) { animation: none; }
 ::view-transition-old(bar-top), ::view-transition-old(bar-side), ::view-transition-old(bar-bottom) { display: none; }
 
 @media print {

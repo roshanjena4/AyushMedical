@@ -16,6 +16,8 @@ The SQL is in `supabase/migrations/`; run the files in name order.
 | `purchases` | Bills | Bill number optional; when given, unique within an agency |
 | `patients` | Patient register | Name required; age 0 to 120 |
 | `patient_visits` | One row per visit or medicine purchase, with its medicines, dosage and timing | Deleted with the patient |
+| `udhar` | Money lent to people: amount, months, and what comes back (same amount, simple interest, or a fixed amount) | The total is worked out by the database; kept apart from sales, expenses and reports |
+| `udhar_repayments` | Money that came back | Cannot exceed the total; deleted with the udhar |
 | `agency_payments` | All money paid to agencies | Payments linked to a bill cannot exceed that bill |
 | `bill_images` | Link to each bill photo | A bill can have several photos |
 
@@ -24,6 +26,7 @@ erDiagram
   agencies ||--o{ purchases : "sends bills"
   agencies ||--o{ agency_payments : "is paid"
   purchases |o--o{ agency_payments : "settled by"
+  udhar ||--o{ udhar_repayments : "comes back as"
   purchases ||--o{ bill_images : "has photos"
   expense_categories ||--o{ expenses : "groups"
 ```
@@ -45,6 +48,7 @@ erDiagram
 | `v_purchases` | Purchase list with paid, outstanding, status and overdue flag |
 | `v_agency_balances` | Agency list and Outstanding report |
 | `v_expenses`, `v_agency_payments` | Expense and payment lists with category, agency and bill names |
+| `v_udhar` | Udhar with extra, received, still to get, due date, status and overdue flag |
 | `v_agency_ledger` | Ledger with running balance |
 | `get_summary(from, to)` | Dashboard cards and Combined Summary |
 | `get_summary_series(from, to, 'day' or 'month')` | Graph, daily and monthly reports |

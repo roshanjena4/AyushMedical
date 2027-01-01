@@ -1,6 +1,6 @@
 /**
  * The floating medicine bottle on the login page: real-time 3D, drawn with three.js.
- * Everything is made in code (no picture files). Loaded only on the login pages.
+ * Everything is made in code (no picture files). The shapes are also used on the home page (herb-card.ts).
  */
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -25,7 +25,7 @@ const leafMark = (c: CanvasRenderingContext2D, x: number, y: number, s: number, 
   c.strokeStyle = vein; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(-50, 55); c.quadraticCurveTo(-18, -10, 45, -55); c.stroke(); c.restore()
 }
 
-function bottle() {
+export function bottle() {
   const g = new THREE.Group()
   const p = [[0, -2], [0.86, -2], [0.96, -1.95], [1, -1.84], [1, 0.72], [0.97, 0.92], [0.86, 1.12], [0.68, 1.27], [0.58, 1.36], [0.56, 1.5], [0.56, 1.7]].map(([x, y]) => new THREE.Vector2(x, y))
   const curve = new THREE.SplineCurve(p.slice(4, 10)).getPoints(28)
@@ -173,7 +173,7 @@ function ashwagandha() {
   return g
 }
 
-type Kind = 'amla' | 'leaf' | 'tablet' | 'shilajit' | 'musli' | 'ashwagandha'
+export type Kind = 'amla' | 'leaf' | 'tablet' | 'shilajit' | 'musli' | 'ashwagandha'
 /** kind, x, y, z, size, then x, y, size on a phone (left out there when missing). Bottle is 4.2 tall and 2 wide, centred on 0,0. */
 const FLOATERS: [Kind, number, number, number, number, [number, number, number]?][] = [
   ['ashwagandha', 2.85, 1.75, -0.6, 0.62, [-1.38, 0.62, 0.42]], ['ashwagandha', -2.95, -0.95, -0.7, 0.5],
@@ -184,26 +184,34 @@ const FLOATERS: [Kind, number, number, number, number, [number, number, number]?
   ['tablet', -1.4, -2.15, 0.6, 0.23], ['tablet', 2.2, -0.35, -0.4, 0.2], ['tablet', -2.55, 0.1, -0.6, 0.2], ['tablet', 1.75, 2.7, 0.2, 0.17, [0.8, 2.5, 0.16]],
 ]
 
-interface Scene { canvas: HTMLCanvasElement; attach(host: HTMLElement, stage: HTMLElement): void; detach(): void; dispose(): void }
-
-function create(): Scene {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+export const makeParts = (): Record<Kind, THREE.Object3D> => ({ amla: amla(), leaf: leaf(), tablet: tablet(), shilajit: shilajit(), musli: musli(), ashwagandha: ashwagandha() })
+/** A clear canvas with the light that suits glass, fruit and roots. */
+export function studio() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.86
-  let ratio = Math.min(devicePixelRatio, 1.75)
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 1, 40)
-  camera.position.z = DIST
+  const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer), env = pmrem.fromScene(new RoomEnvironment(), 0.04)
   scene.environment = env.texture; scene.environmentIntensity = 0.75
   pmrem.dispose()
   const sun = new THREE.DirectionalLight('#fff3dc', 2.4); sun.position.set(-4, 6, 7)
   const rim = new THREE.DirectionalLight('#d9ffe9', 1.6); rim.position.set(6, 2, -4)
   scene.add(sun, rim)
+  return { renderer, scene, env, sun }
+}
+
+interface Scene { canvas: HTMLCanvasElement; attach(host: HTMLElement, stage: HTMLElement): void; detach(): void; dispose(): void }
+
+function create(): Scene {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const { renderer, scene, env, sun } = studio()
+  let ratio = Math.min(devicePixelRatio, 1.75)
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 40)
+  camera.position.z = DIST
 
   const world = new THREE.Group(), hero = bottle()
   scene.add(world); world.add(hero)
-  const parts = { amla: amla(), leaf: leaf(), tablet: tablet(), shilajit: shilajit(), musli: musli(), ashwagandha: ashwagandha() }
+  const parts = makeParts()
   const floaters = FLOATERS.map(([kind, x, y, z, size, mini], i) => {
     const o = parts[kind].clone()
     o.position.set(x, y, z); o.scale.setScalar(size); o.rotation.set(between(-0.6, 0.6), between(-0.7, 0.7), between(-1.2, 1.2))

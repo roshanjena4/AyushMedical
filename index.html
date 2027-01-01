@@ -8,6 +8,10 @@
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Before the first paint, so a dark screen never flashes white.
+      try { if (localStorage.getItem('theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name="theme-color"]').content = '#1e2a23' } } catch {}
+    </script>
     <title>Ayush Business Manager</title>
   </head>
   <body>

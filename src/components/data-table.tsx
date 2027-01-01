@@ -1,9 +1,11 @@
 import { ArrowDown, ArrowUp, EllipsisVertical, Search, type LucideIcon } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { friendlyError } from '@/lib/errors'
 import { money, shortMonth } from '@/lib/format'
+import { useBackCloses } from '@/lib/history'
+import { Monogram } from './tone'
 import { Button, cx, ErrorBox, IconButton } from './ui'
 
 export interface Action { label: string; icon: LucideIcon; onClick: () => void; danger?: boolean; disabled?: boolean }
@@ -15,8 +17,10 @@ export interface Column<T> {
   /** How it looks on screen, when different from the raw value. */
   cell?: (row: T) => ReactNode
   kind?: 'money' | 'text'
-  /** On phones: the row's heading, its right-hand figure, or hidden. Others become labelled lines. */
-  phone?: 'title' | 'figure' | 'hide'
+  /** On phones: the row's heading, its right-hand figure, a line without a label, or hidden. Others become labelled lines. */
+  phone?: 'title' | 'figure' | 'plain' | 'hide'
+  /** Not shown at all, but the search still finds it. */
+  searchOnly?: boolean
   total?: boolean
 }
 
@@ -31,8 +35,11 @@ const DateLeaf = ({ d }: { d: string }) => (
     <span className="py-1.5 font-display text-lg leading-none font-bold">{Number(d.slice(8))}</span>
   </span>
 )
-const RowMenu = ({ items }: { items: Action[] }) => (
-  <DropdownMenu.Root>
+function RowMenu({ items }: { items: Action[] }) {
+  const [open, setOpen] = useState(false)
+  useBackCloses(open, () => setOpen(false))
+  return (
+  <DropdownMenu.Root open={open} onOpenChange={setOpen}>
     <DropdownMenu.Trigger asChild><IconButton label="Actions" className="-mr-3"><EllipsisVertical size={20} /></IconButton></DropdownMenu.Trigger>
     <DropdownMenu.Portal>
       <DropdownMenu.Content align="end" className="overlay z-[350] min-w-52 rounded-input border border-rule bg-surface p-1.5 shadow-lift">
@@ -40,13 +47,27 @@ const RowMenu = ({ items }: { items: Action[] }) => (
       </DropdownMenu.Content>
     </DropdownMenu.Portal>
   </DropdownMenu.Root>
-)
+  )
+}
 
-export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, stale, error, onRetry, empty, search = true, caption }: {
-  columns: Column<T>[]; rows: T[] | undefined; rowKey: (r: T) => string; actions?: (r: T) => Action[]; dateOf?: (r: T) => string
+/** A tap anywhere on a record opens it, except on the buttons and links inside it. */
+const opens = (open?: () => void) => open && {
+  onClick: (e: MouseEvent<HTMLElement>) => {
+    const at = e.target as Element, row = e.currentTarget, picked = getSelection()
+    // Menus and questions of this row are drawn elsewhere on the page. Selecting text is not a tap either.
+    if (!row.contains(at) || at.closest('a, button, input') || (picked?.toString() && row.contains(picked.anchorNode))) return
+    open()
+  },
+}
+
+export function DataTable<T>({ columns: all, rows, rowKey, onOpen, actions, dateOf, markOf, loading, stale, error, onRetry, empty, search = true, caption }: {
+  columns: Column<T>[]; rows: T[] | undefined; rowKey: (r: T) => string; /** What a tap on the record does. */ onOpen?: (r: T) => void; actions?: (r: T) => Action[]
+  /** On phones, at the left of each record: a calendar leaf, or the initials of a name. */
+  dateOf?: (r: T) => string; markOf?: (r: T) => string
   loading?: boolean; /** Still showing the earlier filter's rows: dimmed until the new ones arrive. */ stale?: boolean; error?: unknown; onRetry?: () => void; empty: ReactNode; search?: boolean; caption: string
 }) {
   const [params, setParams] = useSearchParams()
+  const columns = useMemo(() => all.filter((c) => !c.searchOnly), [all])
   const [shown, setShown] = useState(PAGE)
   const phone = usePhone()
   const [waited] = useState(!rows) // fade in only when a loading state was shown first
@@ -68,7 +89,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase()
     // Search matches what is on screen (12/05/2026, UPI) as well as raw values.
-    let out = needle ? (rows ?? []).filter((r) => columns.some((c) => {
+    let out = needle ? (rows ?? []).filter((r) => all.some((c) => {
       const cell = c.cell?.(r)
       return `${c.value(r) ?? ''} ${typeof cell === 'string' ? cell : ''}`.toLowerCase().includes(needle)
     })) : (rows ?? [])
@@ -81,7 +102,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
       })
     }
     return out
-  }, [rows, columns, q, sortKey, sortDir])
+  }, [rows, all, columns, q, sortKey, sortDir])
 
   if (error && !rows) return <ErrorBox onRetry={onRetry}>{friendlyError(error)}</ErrorBox>
   if (loading && !rows) return <div aria-label="Loading" role="status" className="space-y-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton h-14" />)}</div>
@@ -116,7 +137,8 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
           {totals.length > 0 && <dl className="m-0 grid grid-cols-3 gap-y-2 border-b border-rule py-3">{totals.filter((c) => c.phone !== 'hide').map((c) => <div key={c.key} className="min-w-0 px-3"><dt className="truncate text-sm text-muted">{c.label}</dt><dd className="m-0 font-display text-lg leading-tight font-bold">{money(sum(c))}</dd></div>)}</dl>}
           <ul className="m-0 list-none divide-y divide-rule p-0" aria-label={caption}>
             {page.map((r) => (
-              <li key={rowKey(r)} className="flex items-start gap-3 px-3 py-3">
+              <li key={rowKey(r)} {...opens(onOpen && (() => onOpen(r)))} className={cx('flex items-start gap-3 px-3 py-3', onOpen && 'cursor-pointer transition-colors duration-[120ms] active:bg-paper-3')}>
+                {markOf && <Monogram name={markOf(r)} />}
                 {dateOf && <DateLeaf d={dateOf(r)} />}
                 <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
@@ -126,7 +148,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
                   <dl className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.9375rem]">
                     {rest.map((c) => {
                       const v = show(c, r)
-                      return v === null || v === '' ? null : <div key={c.key} className="flex min-w-0 flex-wrap gap-x-1.5"><dt className="text-muted">{c.label}</dt><dd className="m-0 min-w-0 break-words">{v}</dd></div>
+                      return v === null || v === '' ? null : c.phone === 'plain' ? <dd key={c.key} className="m-0 min-w-0 basis-full break-words text-ink-2">{v}</dd> : <div key={c.key} className="flex min-w-0 flex-wrap gap-x-1.5"><dt className="text-muted">{c.label}</dt><dd className="m-0 min-w-0 break-words">{v}</dd></div>
                     })}
                   </dl>
                 </div>
@@ -156,7 +178,7 @@ export function DataTable<T>({ columns, rows, rowKey, actions, dateOf, loading, 
             </thead>
             <tbody>
               {page.map((r) => (
-                <tr key={rowKey(r)} className="group border-b border-rule last:border-0 hover:bg-paper-2">
+                <tr key={rowKey(r)} {...opens(onOpen && (() => onOpen(r)))} className={cx('group border-b border-rule last:border-0 hover:bg-paper-2', onOpen && 'cursor-pointer')}>
                   {columns.map((c) => <td key={c.key} className={cx('px-2 py-2.5', c.kind === 'money' ? 'text-right whitespace-nowrap tabular-nums' : 'max-w-72 break-words', c.phone === 'title' && 'min-w-32', c.key === 'bill' && 'whitespace-nowrap')}>{show(c, r)}</td>)}
                   {actions && <td className="no-print sticky right-0 w-px bg-surface px-1 py-1 text-right whitespace-nowrap group-hover:bg-paper-2">{actions(r).map(({ label, icon: Icon, onClick, danger, disabled }) => <IconButton key={label} label={label} disabled={disabled} onClick={onClick} className={danger ? 'hover:text-error' : undefined}><Icon size={18} /></IconButton>)}</td>}
                 </tr>

@@ -15,6 +15,7 @@ import { ExpensesPage, PaymentsPage, PurchasesPage, SalesPage } from '@/pages/li
 import { PatientPage, PatientsPage } from '@/pages/patients'
 import ReportsPage from '@/pages/reports'
 import SettingsPage from '@/pages/settings'
+import { UdharDetailPage, UdharPage } from '@/pages/udhar'
 
 type Access = 'checking' | 'owner' | 'denied' | { error: string }
 
@@ -84,6 +85,8 @@ export function App() {
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="patients" element={<PatientsPage />} />
           <Route path="patients/:id" element={<PatientPage />} />
+          <Route path="udhar" element={<UdharPage />} />
+          <Route path="udhar/:id" element={<UdharDetailPage />} />
           <Route path="ledger" element={<LedgerPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="settings" element={<SettingsPage email={session.email} onSignOut={signOut} />} />

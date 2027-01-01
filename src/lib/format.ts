@@ -1,4 +1,4 @@
-import type { Medicine } from './types'
+import type { Medicine, Udhar } from './types'
 
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
@@ -16,6 +16,8 @@ const utc = (d: string) => new Date(`${d}T00:00:00Z`)
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 export const addDays = (d: string, n: number) => { const x = utc(d); x.setUTCDate(x.getUTCDate() + n); return iso(x) }
 export const monthStart = (d: string, offset = 0) => { const x = utc(d); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() + offset); return iso(x) }
+/** Same day of a later month, or that month's last day. The database counts months the same way. */
+export const addMonths = (d: string, n: number) => { const first = monthStart(d, n), last = addDays(monthStart(first, 1), -1); const same = first.slice(0, 8) + d.slice(8); return same > last ? last : same }
 export const daysBetween = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000)
 export const date = (d: string | null) => (d ? d.split('-').reverse().join('/') : '')
 const part = (o: Intl.DateTimeFormatOptions) => (d: string) => utc(d).toLocaleDateString('en-IN', { ...o, timeZone: 'UTC' })
@@ -34,6 +36,12 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const TIMES = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']] as const
 export const FOOD = [['', 'Any time'], ['before', 'Before food'], ['after', 'After food'], ['with', 'With food']] as const
 export const timing = (m: Medicine) => [TIMES.filter(([k]) => m.times.includes(k)).map(([, n]) => n).join(', '), m.food && FOOD.find(([k]) => k === m.food)?.[1].toLowerCase()].filter(Boolean).join(', ')
+
+export const monthsText = (n: number) => `${n} ${n === 1 ? 'month' : 'months'}`
+export const udharTerms = (u: Pick<Udhar, 'return_type' | 'interest_rate' | 'rate_per' | 'months'>) =>
+  u.return_type === 'interest' ? `Interest ${u.interest_rate}% a ${u.rate_per} for ${monthsText(u.months!)}` : u.return_type === 'fixed' ? 'Agreed extra' : 'Same amount back'
+/** Simple interest in paise. The rate is in hundredths of a percent. The same sum as in the database. */
+export const interest = (paise: number, rate: number, per: string, months: number) => Math.round((paise * rate * months) / (per === 'year' ? 120_000 : 10_000))
 
 /** Money typed by the user, as whole paise so that sums are exact. Null when not a valid amount. */
 export function toPaise(text: string): number | null {

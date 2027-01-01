@@ -5,7 +5,7 @@
  *   10% herbal green (accent): buttons, links and whatever is chosen. Turmeric is only for the Add button.
  * Each kind of money has one fixed colour. */
 :root {
-  color-scheme: light;
+  color-scheme: light; --bar-color: #dce8de; /* the phone's status bar, same as in index.html */
   --space-xs: 8px; --space-sm: 12px; --space-3xl: 96px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.5rem; --text-2xl: 1.9rem; --text-3xl: 2.3rem;
   --text-display: 1.9rem; --text-section: 1.25rem; --text-title: 1rem; --text-lead: 1rem;
@@ -36,10 +36,13 @@
 
   --color-patient: oklch(46% 0.085 210); --color-patient-soft: oklch(93.5% 0.03 205);
 
-  /* Payment status, the same everywhere: green = paid or nothing owed, orange = part paid, red = unpaid. */
+  --color-udhar: oklch(46% 0.09 290); --color-udhar-soft: oklch(93.5% 0.026 290);
+
+  /* Payment status, the same everywhere: green = paid or nothing owed, sand = part paid, soft clay = unpaid.
+   * Kept calm on purpose: these sit on the home page all day. Bright red is only for errors. */
   --color-paid: oklch(46% 0.095 158); --color-paid-soft: oklch(92.5% 0.04 158); --color-paid-bar: oklch(60% 0.11 158);
-  --color-part: oklch(50% 0.125 52); --color-part-soft: oklch(93.5% 0.055 70); --color-part-bar: oklch(70% 0.17 58);
-  --color-due: oklch(50% 0.185 27); --color-due-soft: oklch(94.5% 0.03 27); --color-due-bar: oklch(58% 0.2 27);
+  --color-part: oklch(47.5% 0.08 65); --color-part-soft: oklch(94% 0.035 78); --color-part-bar: oklch(79% 0.09 75);
+  --color-due: oklch(48.5% 0.085 30); --color-due-soft: oklch(94.5% 0.018 35); --color-due-bar: oklch(69% 0.085 30);
 
   /* Cash and UPI, checked for colour-blind separation and contrast on the card surface. */
   --chart-cash: #1b7f5a; --chart-upi: #c9781a;
@@ -51,6 +54,43 @@
   --radius-card: 18px; --radius-input: 12px; --radius-pill: 999px;
   --shadow-card: 0 1px 2px oklch(30% 0.05 165 / 0.06), 0 8px 24px -16px oklch(30% 0.05 165 / 0.25);
   --shadow-lift: 0 2px 4px oklch(30% 0.05 165 / 0.08), 0 24px 48px -16px oklch(25% 0.05 165 / 0.4);
+}
+/* Dark theme: the same book by lamp light. Warm greys, never pure black, and softer colours. Paper prints stay light. */
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark; --bar-color: #1e2a23;
+    --color-paper: oklch(20.5% 0.008 165); --color-surface: oklch(24.5% 0.009 165);
+    --color-paper-2: oklch(27.5% 0.01 165); --color-paper-3: oklch(32% 0.012 165);
+    --color-ink: oklch(92% 0.01 110); --color-ink-2: oklch(82% 0.012 130); --color-muted: oklch(71.5% 0.014 150);
+    --color-rule: oklch(34.5% 0.012 165);
+
+    --color-forest: oklch(27% 0.02 160); --color-forest-2: oklch(31.5% 0.024 160); --color-forest-ink: oklch(91% 0.018 150); --color-forest-muted: oklch(75% 0.024 155);
+    --color-stitch: oklch(47% 0.045 158);
+    --color-turmeric: oklch(79% 0.105 82); --color-turmeric-deep: oklch(74% 0.11 78); --color-turmeric-ink: oklch(22% 0.04 70);
+
+    --color-accent: oklch(72% 0.08 165); --color-accent-deep: oklch(79% 0.08 165); --color-accent-soft: oklch(35% 0.04 165); --color-accent-ink: oklch(19% 0.025 168);
+    --color-focus: oklch(79% 0.09 165);
+    --color-error: oklch(77% 0.1 27); --color-error-soft: oklch(32% 0.045 27);
+    --color-warn: oklch(82% 0.085 80); --color-warn-soft: oklch(33% 0.04 75);
+    --color-scrim: oklch(10% 0.01 165 / 0.65);
+
+    --color-sale: oklch(78% 0.08 160); --color-sale-soft: oklch(33% 0.035 160);
+    --color-expense: oklch(78% 0.085 42); --color-expense-soft: oklch(33% 0.035 42);
+    --color-purchase: oklch(77% 0.075 255); --color-purchase-soft: oklch(33.5% 0.04 255);
+    --color-payment: oklch(80% 0.085 80); --color-payment-soft: oklch(34% 0.035 80);
+    --color-agency: oklch(78% 0.07 330); --color-agency-soft: oklch(33.5% 0.035 330);
+    --color-patient: oklch(78% 0.07 210); --color-patient-soft: oklch(33% 0.035 210);
+    --color-udhar: oklch(79% 0.07 290); --color-udhar-soft: oklch(34% 0.04 290);
+
+    --color-paid: oklch(78% 0.08 158); --color-paid-soft: oklch(33% 0.035 158); --color-paid-bar: oklch(63% 0.085 158);
+    --color-part: oklch(81% 0.075 75); --color-part-soft: oklch(34% 0.035 72); --color-part-bar: oklch(70% 0.08 72);
+    --color-due: oklch(78% 0.075 32); --color-due-soft: oklch(33.5% 0.032 30); --color-due-bar: oklch(61% 0.08 30);
+
+    --chart-cash: #2c8561; --chart-upi: #cc8838; --chart-in: #2c8561; --chart-out: #6088d2; --chart-before: #6f7a74;
+
+    --shadow-card: 0 1px 2px oklch(5% 0.01 165 / 0.3);
+    --shadow-lift: 0 2px 4px oklch(5% 0.01 165 / 0.3), 0 24px 48px -16px oklch(5% 0.01 165 / 0.7);
+  }
 }
 @media (max-width: 60rem) { :root { --gutter: 24px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; } }

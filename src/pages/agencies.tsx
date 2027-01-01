@@ -9,7 +9,7 @@ import { inRange, useBackend, useList } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
 import { date, modeName, money, STATUS } from '@/lib/format'
 import type { Agency, AgencyBalance, LedgerEntry } from '@/lib/types'
-import { PaymentTable, PurchaseTable, useDelete } from './lists'
+import { PaymentTable, PurchaseTable, useDelete, useOpenRecord } from './lists'
 
 /** What the status tag says for an agency. */
 export const agencyStatus = (a: AgencyBalance) => (a.outstanding < 0 ? 'Advance paid' : a.outstanding === 0 ? 'No outstanding' : STATUS[a.payment_status])
@@ -25,12 +25,12 @@ export const balanceColumns = (to: (r: AgencyBalance) => string): Column<AgencyB
 ]
 
 export function AgenciesPage() {
-  const openForm = useForm()
+  const openForm = useForm(), navigate = useNavigate()
   const q = useList<AgencyBalance>('v_agency_balances', { order: [['name', 'asc']] })
   return (
     <>
       <PageHead title="Agencies" tone="agency" note="Distributors the shop buys from"><Button variant="primary" onClick={() => openForm({ kind: 'agency' })}><Plus size={18} aria-hidden />Add agency</Button></PageHead>
-      <DataTable caption="Agencies" columns={balanceColumns((r) => `/agencies/${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add the distributors you buy from with Add agency." />
+      <DataTable caption="Agencies" columns={balanceColumns((r) => `/agencies/${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} onOpen={(r) => void navigate(`/agencies/${r.agency_id}`)} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add the distributors you buy from with Add agency." />
     </>
   )
 }
@@ -85,7 +85,7 @@ const ledgerColumns: Column<LedgerEntry>[] = [
   { key: 'balance', label: 'Balance', value: (r) => r.running_balance, kind: 'money', phone: 'figure' },
 ]
 function Ledger({ agencyId }: { agencyId: string }) {
-  const state = useRange('all')
+  const state = useRange('all'), open = useOpenRecord()
   const own = { col: 'agency_id', op: 'eq' as const, value: agencyId }
   const q = useList<LedgerEntry>('v_agency_ledger', { filters: [own, ...inRange('entry_date', state.range)], order: [['entry_no', 'asc']] })
   const first = q.data?.[0], last = q.data?.at(-1)
@@ -93,7 +93,7 @@ function Ledger({ agencyId }: { agencyId: string }) {
     <>
       <RangePicker state={state} />
       {first && last && <p className="mb-4 max-w-none">{first.entry_no > 1 && <>Balance before this period <b>{money((Math.round(first.running_balance * 100) - Math.round(first.increase * 100) + Math.round(first.decrease * 100)) / 100)}</b>. </>}Closing balance <b>{money(last.running_balance)}</b>{last.running_balance < 0 && ' (advance with the agency)'}.</p>}
-      <DataTable caption="Ledger" dateOf={(r) => r.entry_date} search={false} columns={ledgerColumns} rows={q.data} rowKey={(r) => r.entry_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No bills or payments in this period." />
+      <DataTable caption="Ledger" dateOf={(r) => r.entry_date} onOpen={(r) => void { opening: open.openAgency, bill: open.openBill, payment: open.openPayment }[r.entry_type](r.entry_id)} search={false} columns={ledgerColumns} rows={q.data} rowKey={(r) => r.entry_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No bills or payments in this period." />
     </>
   )
 }
@@ -122,7 +122,7 @@ function OutstandingCard({ rows, name }: { rows: AgencyBalance[]; name?: string 
 }
 
 export function LedgerPage() {
-  const openForm = useForm()
+  const openForm = useForm(), navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const id = params.get('agency') ?? ''
   const q = useList<AgencyBalance>('v_agency_balances', { order: [['outstanding', 'desc'], ['name', 'asc']] })
@@ -139,7 +139,7 @@ export function LedgerPage() {
         </select>
       </label>
       {q.data && <OutstandingCard rows={a ? [a] : q.data} name={a?.name} />}
-      {id ? <Ledger key={id} agencyId={id} /> : <DataTable caption="Agency outstanding" columns={balanceColumns((r) => `/ledger?agency=${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add one from the Agencies page." />}
+      {id ? <Ledger key={id} agencyId={id} /> : <DataTable caption="Agency outstanding" columns={balanceColumns((r) => `/ledger?agency=${r.agency_id}`)} rows={q.data} rowKey={(r) => r.agency_id} onOpen={(r) => void navigate(`/ledger?agency=${r.agency_id}`)} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No agencies yet. Add one from the Agencies page." />}
     </>
   )
 }

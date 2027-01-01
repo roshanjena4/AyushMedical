@@ -67,6 +67,13 @@ async function seed(db: PGlite) {
   const first = await add('Sample Patient A', 52, 'High blood pressure, acidity', 24, meds.slice(0, 1))
   await db.query('insert into patient_visits (patient_id, visit_date, medicines, note) values ($1,$2,$3,$4)', [first, addDays(today, -3), meds, 'Come back after 15 days'])
   await add('Sample Patient B', 34, 'Cough', 8, [{ name: 'Sitopaladi churna', dosage: 'Half teaspoon with honey', times: ['morning', 'evening'], food: '' }])
+
+  const lend = async (name: string, amount: number, ago: number, months: number | null, type: string, rate: number | null, back: number | null) =>
+    (await db.query<{ id: string }>('insert into udhar (person_name, amount, given_date, months, return_type, interest_rate, rate_per, return_amount) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id', [name, amount, addDays(today, -ago), months, type, rate, rate ? 'month' : null, back])).rows[0].id
+  await lend('Sample Person A', 10000, 5, 1, 'fixed', null, 15000)
+  const late = await lend('Sample Person B', 20000, 100, 3, 'interest', 2, null)
+  await db.query("insert into udhar_repayments (udhar_id, paid_date, amount, payment_mode) values ($1,$2,8000,'upi')", [late, addDays(today, -20)])
+  await lend('Sample Person C', 1500, 12, null, 'same', null, null)
 }
 
 export function createDemoBackend(): Backend {

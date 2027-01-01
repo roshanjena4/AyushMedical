@@ -3,6 +3,7 @@ import { Dialog as RDialog } from 'radix-ui'
 import { useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import type { PaymentStatus } from '@/lib/types'
 import { STATUS } from '@/lib/format'
+import { useBackCloses } from '@/lib/history'
 import { ToneIcon, type Tone } from './tone'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -52,6 +53,7 @@ export function Field({ label, error, hint, optional, children }: {
 export function Dialog({ open, onClose, ...now }: {
   tone?: Tone; open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode
 }) {
+  useBackCloses(open, onClose)
   // While it closes, keep showing what was in it.
   const last = useRef(now)
   if (open) last.current = now
@@ -105,7 +107,7 @@ export function ErrorBox({ children, onRetry }: { children: ReactNode; onRetry?:
   )
 }
 
-/** Green, orange and red for payment status. Always shown with words, never colour alone. */
+/** Green, sand and clay for payment status. Always shown with words, never colour alone. */
 export const DUE = {
   paid: { text: 'text-paid', soft: 'bg-paid-soft', bar: 'bg-paid-bar' },
   partially_paid: { text: 'text-part', soft: 'bg-part-soft', bar: 'bg-part-bar' },

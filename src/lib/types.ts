@@ -44,4 +44,13 @@ export interface Patient {
   visit_count: number; last_visit: string | null; last_medicines: Medicine[]
 }
 export interface Visit { id: string; patient_id: string; visit_date: string; medicines: Medicine[]; note: string | null }
+/** Money lent to a person. What comes back: the same amount, with simple interest, or one agreed amount. */
+export interface Udhar {
+  id: string; person_name: string; mobile: string | null; amount: number; given_date: string; months: number | null
+  return_type: 'same' | 'interest' | 'fixed'; interest_rate: number | null; rate_per: 'month' | 'year' | null; return_amount: number | null
+  payment_mode: PaymentMode; note: string | null
+  total_amount: number; extra_amount: number; received: number; remaining: number; due_date: string | null
+  payment_status: PaymentStatus; is_overdue: boolean
+}
+export interface Repayment { id: string; udhar_id: string; paid_date: string; amount: number; payment_mode: PaymentMode; note: string | null }
 export interface ShopSettings { id: boolean; shop_name: string; mobile: string | null; address: string | null }

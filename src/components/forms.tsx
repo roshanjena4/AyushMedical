@@ -1,9 +1,9 @@
 import { CircleCheck, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { useAction, useBackend, useList } from '@/lib/data'
-import { addDays, billName, capital, date, FOOD, fromPaise, MODES, money, TIMES, todayIST, toPaise } from '@/lib/format'
+import { addDays, addMonths, billName, capital, date, FOOD, fromPaise, interest, MODES, money, TIMES, todayIST, toPaise } from '@/lib/format'
 import { compressImage } from '@/lib/image'
-import type { Agency, AgencyBalance, BillImage, Category, Expense, Medicine, Patient, PaymentMode, Payment, Purchase, Sale, Visit } from '@/lib/types'
+import type { Agency, AgencyBalance, BillImage, Category, Expense, Medicine, Patient, PaymentMode, Payment, Purchase, Repayment, Sale, Udhar, Visit } from '@/lib/types'
 import { useToast } from './feedback'
 import { Button, cx, Dialog, DUE, ErrorBox, Field, IconButton, StatusTag } from './ui'
 
@@ -15,10 +15,13 @@ export type FormRequest =
   | { kind: 'agency'; record?: Agency }
   | { kind: 'patient'; record?: Patient }
   | { kind: 'visit'; record?: Visit; patientId: string }
+  | { kind: 'udhar'; record?: Udhar }
+  | { kind: 'repayment'; record?: Repayment; udhar: Udhar }
 
 const FormContext = createContext<(r: FormRequest) => void>(() => {})
 export const useForm = () => useContext(FormContext)
-const NAMES = { sale: 'daily sale', expense: 'expense', purchase: 'purchase bill', payment: 'agency payment', agency: 'agency', patient: 'patient', visit: 'visit' }
+const NAMES = { sale: 'daily sale', expense: 'expense', purchase: 'purchase bill', payment: 'agency payment', agency: 'agency', patient: 'patient', visit: 'visit', udhar: 'udhar', repayment: 'money received' }
+const toneOf = (kind: FormRequest['kind']) => (kind === 'visit' ? 'patient' : kind === 'repayment' ? 'udhar' : kind)
 
 export function FormProvider({ children }: { children: ReactNode }) {
   const [req, setReq] = useState<FormRequest | null>(null)
@@ -28,7 +31,7 @@ export function FormProvider({ children }: { children: ReactNode }) {
   return (
     <FormContext value={show}>
       {children}
-      <Dialog open={!!req} onClose={close} tone={req?.kind === 'visit' ? 'patient' : req?.kind} title={req ? `${req.record ? 'Edit' : 'Add'} ${NAMES[req.kind]}` : ''}>
+      <Dialog open={!!req} onClose={close} tone={req ? toneOf(req.kind) : undefined} title={req ? `${req.record ? 'Edit' : 'Add'} ${NAMES[req.kind]}` : ''}>
         {req?.kind === 'sale' && <SaleForm key={opened.current} record={req.record} day={req.date} done={close} edit={(record) => show({ kind: 'sale', record })} />}
         {req?.kind === 'expense' && <ExpenseForm key={opened.current} record={req.record} done={close} />}
         {req?.kind === 'purchase' && <PurchaseForm key={opened.current} record={req.record} agencyId={req.agencyId} done={close} />}
@@ -36,6 +39,8 @@ export function FormProvider({ children }: { children: ReactNode }) {
         {req?.kind === 'agency' && <AgencyForm key={opened.current} record={req.record} done={close} />}
         {req?.kind === 'patient' && <PatientForm key={opened.current} record={req.record} done={close} />}
         {req?.kind === 'visit' && <VisitForm key={opened.current} record={req.record} patientId={req.patientId} done={close} />}
+        {req?.kind === 'udhar' && <UdharForm key={opened.current} record={req.record} done={close} />}
+        {req?.kind === 'repayment' && <RepaymentForm key={opened.current} record={req.record} udhar={req.udhar} done={close} />}
       </Dialog>
     </FormContext>
   )
@@ -105,14 +110,14 @@ const TextField = ({ label, value, onChange, error, hint, optional, name, inputM
 const NoteField = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
   <Field label="Note" optional>{(p) => <textarea {...p} name="note" rows={2} className="field" value={value} onChange={(e) => onChange(e.target.value)} />}</Field>
 )
-function ModeField({ value, onChange, error }: { value: string; onChange: (v: PaymentMode) => void; error?: string }) {
+function ChoiceField<V extends string>({ label, name: group, options, value, onChange, error }: { label: string; name: string; options: readonly (readonly [V, string])[]; value: string; onChange: (v: V) => void; error?: string }) {
   return (
     <fieldset className="min-w-0 border-0 p-0">
-      <legend className="mb-1 p-0 text-sm font-medium text-ink-2">Payment mode</legend>
-      <div className="grid grid-cols-4 gap-2">
-        {MODES.map(([v, name]) => (
-          <label key={v} className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-input border border-rule bg-surface transition-colors duration-[180ms] hover:bg-paper-2 has-checked:border-accent has-checked:bg-accent-soft has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-            <input type="radio" name="mode" value={v} checked={value === v} aria-invalid={!!error} onChange={() => onChange(v)} className="absolute inset-0 cursor-pointer opacity-0" />{name}
+      <legend className="mb-1 p-0 text-sm font-medium text-ink-2">{label}</legend>
+      <div className="grid auto-cols-fr grid-flow-col gap-2">
+        {options.map(([v, name]) => (
+          <label key={v} className="relative flex min-h-11 cursor-pointer items-center justify-center px-1 text-center leading-tight rounded-input border border-rule bg-surface transition-colors duration-[180ms] hover:bg-paper-2 has-checked:border-accent has-checked:bg-accent-soft has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+            <input type="radio" name={group} value={v} checked={value === v} aria-invalid={!!error} onChange={() => onChange(v)} className="absolute inset-0 cursor-pointer opacity-0" />{name}
           </label>
         ))}
       </div>
@@ -120,6 +125,7 @@ function ModeField({ value, onChange, error }: { value: string; onChange: (v: Pa
     </fieldset>
   )
 }
+const ModeField = (p: { value: string; onChange: (v: PaymentMode) => void; error?: string }) => <ChoiceField {...p} label="Payment mode" name="mode" options={MODES} />
 const amountError = (v: string, { zero = false } = {}) => {
   const p = toPaise(v)
   if (p === null) return 'Enter an amount, for example 1500 or 1500.50.'
@@ -515,6 +521,104 @@ function VisitForm({ record, patientId, done }: { record?: Visit; patientId: str
       <DateField name="date" label="Visit or purchase date" value={f.d} onChange={(d) => setF({ ...f, d })} error={s.errors.d} />
       <MedicinesField value={medicines} onChange={setMedicines} error={s.errors.medicines} />
       <NoteField value={f.note} onChange={(note) => setF({ ...f, note })} />
+    </FormShell>
+  )
+}
+
+/* ------------------------------------------------------------------- udhar */
+const RETURNS = [['same', 'Same amount'], ['interest', 'With interest'], ['fixed', 'Fixed amount']] as const
+function UdharForm({ record, done }: { record?: Udhar; done: () => void }) {
+  const backend = useBackend()
+  const s = useSubmit(done)
+  const [f, setF] = useState({
+    name: record?.person_name ?? '', mobile: record?.mobile ?? '', amount: text(record?.amount), d: record?.given_date ?? todayIST(), months: record ? text(record.months) : '1',
+    type: record?.return_type ?? 'same', rate: text(record?.interest_rate), per: record?.rate_per ?? 'month', back: text(record?.return_amount), mode: record?.payment_mode ?? 'cash', note: record?.note ?? '',
+  })
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+  const amount = toPaise(f.amount), rate = toPaise(f.rate), back = toPaise(f.back)
+  const months = /^\d{1,3}$/.test(f.months.trim()) && Number(f.months) >= 1 && Number(f.months) <= 120 ? Number(f.months) : null
+  const total = !amount ? null : f.type === 'same' ? amount : f.type === 'fixed' ? (back !== null && back >= amount ? back : null) : rate && months ? amount + interest(amount, rate, f.per, months) : null
+  const extra = total !== null ? total - amount! : 0
+  const monthly = extra && months ? Number(((extra / amount! / months) * 100).toFixed(2)) : 0
+  const received = record ? Math.round(record.received * 100) : 0
+
+  return (
+    <FormShell {...s} done={done} onSubmit={s.submit(
+      () => ({
+        name: f.name.trim() ? undefined : 'Enter the person’s name.',
+        mobile: f.mobile.trim() && !/^\+?[\d\s-]{10,16}$/.test(f.mobile.trim()) ? 'Enter a 10-digit mobile number.' : undefined,
+        amount: amountError(f.amount), d: dateError(f.d),
+        months: !f.months.trim() ? (f.type === 'interest' ? 'Enter the number of months, to work out the interest.' : undefined) : months ? undefined : 'Enter months from 1 to 120.',
+        rate: f.type !== 'interest' ? undefined : !rate || rate > 10_000 ? 'Enter a rate up to 100, for example 2 or 1.5.' : undefined,
+        back: f.type !== 'fixed' ? undefined : amountError(f.back) ?? (amount && back! < amount ? 'This is less than the amount given.' : undefined),
+      }),
+      () => {
+        const row = {
+          person_name: f.name.trim(), mobile: blank(f.mobile), amount: fromPaise(amount!), given_date: f.d, months, return_type: f.type,
+          interest_rate: f.type === 'interest' ? rate! / 100 : null, rate_per: f.type === 'interest' ? f.per : null, return_amount: f.type === 'fixed' ? fromPaise(back!) : null,
+          payment_mode: f.mode, note: blank(f.note),
+        }
+        return record ? backend.update('udhar', record.id, row) : backend.insert('udhar', row)
+      }, 'Udhar saved')}>
+      <div className="grid grid-cols-2 gap-3">
+        <TextField name="name" label="Given to" value={f.name} onChange={set('name')} error={s.errors.name} />
+        <TextField name="mobile" label="Mobile" optional inputMode="tel" value={f.mobile} onChange={set('mobile')} error={s.errors.mobile} />
+      </div>
+      <MoneyField name="amount" big label="Amount given" value={f.amount} onChange={set('amount')} error={s.errors.amount} />
+      <div className="grid grid-cols-2 gap-3">
+        <DateField name="date" label="Given on" value={f.d} onChange={set('d')} error={s.errors.d} />
+        <TextField name="months" label="Months" optional={f.type !== 'interest'} inputMode="numeric" value={f.months} onChange={set('months')} error={s.errors.months} />
+      </div>
+      <ChoiceField name="return" label="What will come back" options={RETURNS} value={f.type} onChange={set('type')} />
+      {f.type === 'interest' && (
+        <div className="appear grid grid-cols-2 gap-3">
+          <Field label="Interest rate" error={s.errors.rate}>{(p) => <div className="relative"><input {...p} name="rate" inputMode="decimal" autoComplete="off" className="field pr-9" value={f.rate} onChange={(e) => set('rate')(e.target.value)} /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted" aria-hidden>%</span></div>}</Field>
+          <Field label="Rate is for">{(p) => <select {...p} name="per" className="field" value={f.per} onChange={(e) => set('per')(e.target.value)}><option value="month">Each month</option><option value="year">Each year</option></select>}</Field>
+        </div>
+      )}
+      {f.type === 'fixed' && <div className="appear"><MoneyField name="back" label="Total amount to get back" value={f.back} onChange={set('back')} error={amount && back !== null && back >= amount ? undefined : s.errors.back} /></div>}
+      <div aria-live="polite">{total !== null && (
+        <dl className="appear m-0 rounded-input border border-rule bg-paper-2 p-4 tabular-nums">
+          {extra > 0 && <div className="mb-1 flex justify-between gap-3"><dt className="text-ink-2">{f.type === 'interest' ? 'Interest' : 'Extra'}{monthly > 0 && <span className="text-muted"> ({monthly}% a month)</span>}</dt><dd className="m-0">+ {money(fromPaise(extra))}</dd></div>}
+          <div className="flex items-baseline justify-between gap-3"><dt className="font-semibold">You get back</dt><dd className="m-0 font-display text-2xl leading-tight font-bold">{money(fromPaise(total))}</dd></div>
+          {months && f.d && <div className="mt-1 text-sm text-muted"><dt className="inline">Due on </dt><dd className="m-0 inline">{date(addMonths(f.d, months))}</dd></div>}
+          {received > 0 && <div className="mt-1 text-sm text-muted"><dt className="inline">Already received </dt><dd className="m-0 inline">{money(fromPaise(received))}</dd></div>}
+        </dl>
+      )}</div>
+      <ModeField value={f.mode} onChange={set('mode')} />
+      <NoteField value={f.note} onChange={set('note')} />
+    </FormShell>
+  )
+}
+
+function RepaymentForm({ record, udhar, done }: { record?: Repayment; udhar: Udhar; done: () => void }) {
+  const backend = useBackend()
+  const s = useSubmit(done)
+  const left = Math.round(udhar.remaining * 100) + Math.round((record?.amount ?? 0) * 100)
+  const [f, setF] = useState({ amount: text(record?.amount), d: record?.paid_date ?? todayIST(), mode: record?.payment_mode ?? 'cash', note: record?.note ?? '' })
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+  const amount = toPaise(f.amount), after = amount ? left - amount : null
+  return (
+    <FormShell {...s} done={done} onSubmit={s.submit(
+      () => ({
+        amount: amountError(f.amount) ?? (after! < 0 ? `Only ${money(fromPaise(left))} is still to come.` : undefined),
+        d: dateError(f.d) ?? (f.d < udhar.given_date ? `The udhar was given on ${date(udhar.given_date)}.` : undefined),
+      }),
+      () => {
+        const row = { udhar_id: udhar.id, paid_date: f.d, amount: fromPaise(amount!), payment_mode: f.mode, note: blank(f.note) }
+        return record ? backend.update('udhar_repayments', record.id, row) : backend.insert('udhar_repayments', row)
+      }, after === 0 ? `All money from ${udhar.person_name} is received` : 'Money received is saved')}>
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-input border border-rule bg-paper-2 p-4">
+        <div><div className="text-sm text-ink-2">Still to get from {udhar.person_name}</div><div className="font-display text-3xl leading-tight font-bold">{money(fromPaise(left))}</div></div>
+        <Button onClick={() => set('amount')(text(fromPaise(left)))}>Full amount</Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <MoneyField name="amount" label="Amount received" value={f.amount} onChange={set('amount')} error={s.errors.amount} />
+        <DateField name="date" label="Received on" value={f.d} onChange={set('d')} error={s.errors.d} />
+      </div>
+      {after !== null && after >= 0 && <p aria-live="polite">Left after this <b className="tabular-nums">{money(fromPaise(after))}</b></p>}
+      <ModeField value={f.mode} onChange={set('mode')} />
+      <NoteField value={f.note} onChange={set('note')} />
     </FormShell>
   )
 }

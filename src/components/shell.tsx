@@ -1,4 +1,4 @@
-import { BookOpenText, ChartNoAxesColumn, HandCoins, House, IndianRupee, LogOut, Menu, Plus, Settings, ShoppingBag, Store, UserRound, Wallet, WifiOff } from 'lucide-react'
+import { BookOpenText, ChartNoAxesColumn, HandCoins, Handshake, House, IndianRupee, LogOut, Menu, Plus, Settings, ShoppingBag, Store, UserRound, Wallet, WifiOff } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useBackend, useList } from '@/lib/data'
@@ -9,11 +9,11 @@ import { cx, Dialog } from './ui'
 
 const NAV = [
   ['/', 'Dashboard', House], ['/sales', 'Daily sales', IndianRupee], ['/expenses', 'Expenses', Wallet], ['/purchases', 'Purchases', ShoppingBag], ['/payments', 'Payments', HandCoins],
-  ['/patients', 'Patients', UserRound], ['/agencies', 'Agencies', Store], ['/ledger', 'Outstanding', BookOpenText], ['/reports', 'Reports', ChartNoAxesColumn], ['/settings', 'Settings', Settings],
+  ['/patients', 'Patients', UserRound], ['/udhar', 'Udhar', Handshake], ['/agencies', 'Agencies', Store], ['/ledger', 'Outstanding', BookOpenText], ['/reports', 'Reports', ChartNoAxesColumn], ['/settings', 'Settings', Settings],
 ] as const
 /** Headings that divide the book: everyday entries, then accounts. */
 const SECTIONS: Record<string, string> = { '/sales': 'Daily entries', '/agencies': 'Accounts' }
-export const QUICK_ADD: [Exclude<Tone, 'agency'>, string, string][] = [['sale', 'Add sale', 'Today’s total'], ['expense', 'Add expense', 'Rent, electricity'], ['purchase', 'Add purchase', 'Bill from agency'], ['payment', 'Add payment', 'Paid to agency'], ['patient', 'Add patient', 'Details and medicines']]
+export const QUICK_ADD: [Exclude<Tone, 'agency'>, string, string][] = [['sale', 'Add sale', 'Today’s total'], ['expense', 'Add expense', 'Rent, electricity'], ['purchase', 'Add purchase', 'Bill from agency'], ['payment', 'Add payment', 'Paid to agency'], ['patient', 'Add patient', 'Details and medicines'], ['udhar', 'Give udhar', 'Money lent']]
 
 const useOnline = () => useSyncExternalStore((cb) => {
   addEventListener('online', cb); addEventListener('offline', cb)

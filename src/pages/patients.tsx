@@ -11,23 +11,22 @@ import type { Patient, Visit } from '@/lib/types'
 import { useDelete } from './lists'
 
 const years = (n: number | null) => (n === null ? null : `${n} ${n === 1 ? 'year' : 'years'}`)
+/** The list stays short: who, what for, and when. Everything else is one tap away. */
 const columns: Column<Patient>[] = [
-  { key: 'name', label: 'Patient', value: (r) => r.name, phone: 'title', cell: (r) => <Link to={`/patients/${r.id}`} className="inline-flex min-h-9 items-center gap-2.5 font-semibold no-underline hover:underline"><Monogram name={r.name} /><span>{r.name}</span></Link> },
-  { key: 'age', label: 'Age', value: (r) => r.age },
-  { key: 'mobile', label: 'Contact', value: (r) => r.mobile },
-  { key: 'conditions', label: 'Conditions', value: (r) => r.conditions },
-  { key: 'medicines', label: 'Last medicines', value: (r) => r.last_medicines.map((m) => m.name).join(', ') },
-  { key: 'last', label: 'Last visit', value: (r) => r.last_visit, cell: (r) => date(r.last_visit) },
-  { key: 'visits', label: 'Visits', value: (r) => r.visit_count },
+  { key: 'name', label: 'Patient', value: (r) => r.name, phone: 'title', cell: (r) => <Link to={`/patients/${r.id}`} className="inline-flex items-center gap-2.5 font-semibold no-underline md:hover:underline"><span className="max-md:hidden"><Monogram name={r.name} /></span><span>{r.name}</span></Link> },
+  { key: 'conditions', label: 'Disease', value: (r) => r.conditions, phone: 'plain', cell: (r) => r.conditions && <span className="line-clamp-2">{r.conditions}</span> },
+  { key: 'last', label: 'Last visit', value: (r) => r.last_visit, phone: 'figure', cell: (r) => <span className="font-body text-sm font-normal text-muted md:text-base md:text-ink">{date(r.last_visit)}</span> },
+  { key: 'mobile', label: 'Mobile', value: (r) => r.mobile, searchOnly: true },
+  { key: 'medicines', label: 'Medicines', value: (r) => r.last_medicines.map((m) => m.name).join(', '), searchOnly: true },
 ]
 
 export function PatientsPage() {
-  const openForm = useForm()
+  const openForm = useForm(), navigate = useNavigate()
   const q = useList<Patient>('v_patients', { order: [['last_visit', 'desc'], ['name', 'asc'], ['id', 'asc']] })
   return (
     <>
       <PageHead title="Patients" tone="patient" note="Patient details, medicines and visits"><Button variant="primary" onClick={() => openForm({ kind: 'patient' })}><Plus size={18} aria-hidden />Add patient</Button></PageHead>
-      <DataTable caption="Patients" columns={columns} rows={q.data} rowKey={(r) => r.id} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No patients yet. Start the register with Add patient." />
+      <DataTable caption="Patients" columns={columns} rows={q.data} rowKey={(r) => r.id} markOf={(r) => r.name} onOpen={(r) => void navigate(`/patients/${r.id}`)} loading={q.isPending} stale={q.isPlaceholderData} error={q.error} onRetry={() => void q.refetch()} empty="No patients yet. Start the register with Add patient." />
     </>
   )
 }
@@ -53,7 +52,7 @@ export function PatientPage() {
       <section className="cover mb-6 overflow-hidden rounded-card p-5 sm:p-6">
         <div className="flex items-center gap-4"><Monogram name={p.name} large /><h1 className="min-w-0">{p.name}</h1></div>
         <dl className="mt-4 mb-0 flex flex-wrap gap-x-8 gap-y-2">
-          {([['Age', years(p.age)], ['Contact number', p.mobile], ['Existing conditions', p.conditions]] as const).map(([k, v]) => v && <div key={k} className="min-w-0"><dt className="text-sm text-forest-muted">{k}</dt><dd className="m-0 break-words whitespace-pre-line">{v}</dd></div>)}
+          {([['Age', years(p.age)], ['Contact number', p.mobile], ['Disease', p.conditions]] as const).map(([k, v]) => v && <div key={k} className="min-w-0"><dt className="text-sm text-forest-muted">{k}</dt><dd className="m-0 break-words whitespace-pre-line">{v}</dd></div>)}
         </dl>
         <div className="no-print mt-5 flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => openForm({ kind: 'visit', patientId: id })}><Plus size={18} aria-hidden />Add visit</Button>

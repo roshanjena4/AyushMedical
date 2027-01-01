@@ -27,7 +27,7 @@ export interface Backend {
 
 export const LIVE_TABLES = [
   'shop_settings', 'daily_sales', 'expense_categories', 'expenses',
-  'agencies', 'purchases', 'agency_payments', 'bill_images', 'patients', 'patient_visits',
+  'agencies', 'purchases', 'agency_payments', 'bill_images', 'patients', 'patient_visits', 'udhar', 'udhar_repayments',
 ] as const
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined

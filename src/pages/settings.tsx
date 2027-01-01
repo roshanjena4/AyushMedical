@@ -1,13 +1,14 @@
-import { Download, Plus } from 'lucide-react'
+import { CircleCheck, Download, Moon, Plus, Sun } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useToast } from '@/components/feedback'
 import { InstallButton } from '@/components/install'
-import { Button, ErrorBox, Field, PageHead } from '@/components/ui'
+import { Button, cx, ErrorBox, Field, PageHead } from '@/components/ui'
 import { LIVE_TABLES } from '@/lib/backend'
 import { download } from '@/lib/csv'
 import { useAction, useBackend, useList } from '@/lib/data'
 import { friendlyError } from '@/lib/errors'
 import { todayIST } from '@/lib/format'
+import { setTheme, useTheme } from '@/lib/theme'
 import type { Category, ShopSettings } from '@/lib/types'
 
 export default function SettingsPage({ email, onSignOut }: { email: string; onSignOut: () => void }) {
@@ -16,6 +17,7 @@ export default function SettingsPage({ email, onSignOut }: { email: string; onSi
     <>
       <PageHead title="Settings" note={`Logged in as ${email}`}><Button onClick={onSignOut}>Log out</Button></PageHead>
       <div className="gap-5 space-y-5 md:columns-2 md:space-y-0 *:mb-5 *:break-inside-avoid">
+        <Appearance />
         <InstallButton />
         {shop.error ? <ErrorBox onRetry={() => void shop.refetch()}>{friendlyError(shop.error)}</ErrorBox> : shop.data?.[0] && <ShopForm shop={shop.data[0]} />}
         <Categories />
@@ -23,6 +25,19 @@ export default function SettingsPage({ email, onSignOut }: { email: string; onSi
         <Password />
       </div>
     </>
+  )
+}
+
+function Appearance() {
+  const theme = useTheme()
+  return (
+    <section className="card p-5"><h2>Theme</h2><p className="mt-1 mb-3 text-muted">Dark is easier on the eyes at night. Saved on this device only.</p>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Theme">
+        {([['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([k, label, Icon]) => (
+          <button key={k} type="button" aria-pressed={theme === k} onClick={(e) => setTheme(k, e.currentTarget)} className={cx('flex min-h-14 items-center gap-3 rounded-input border px-4 font-semibold', theme === k ? 'border-accent bg-accent-soft text-accent-deep' : 'border-rule bg-surface hover:bg-paper-2')}><Icon size={20} aria-hidden /><span className="flex-1 text-left">{label}</span>{theme === k && <CircleCheck size={18} aria-hidden />}</button>
+        ))}
+      </div>
+    </section>
   )
 }
 
